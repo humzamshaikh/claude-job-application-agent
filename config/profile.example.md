@@ -4,7 +4,7 @@
 - Timezone: America/Los_Angeles
 - Submit mode: REVIEW FIRST    <!-- or AUTO SUBMIT -->
 - Want part-time student roles before graduating: yes / no
-- Tracker: <Notion database URL or data source ID, or "spreadsheet: path">
+- Tracker: applications.csv    <!-- or a Notion database URL / data source ID -->
 - Resume library: <path to folder of base resumes, e.g. ~/Desktop/Resume>
 - Base resume: <file name, e.g. Your_Name_Resume.md>
 

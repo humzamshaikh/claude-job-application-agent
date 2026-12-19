@@ -43,7 +43,7 @@ For each job I pick, the agent:
 2. Tailors my resume with the [resume-tailoring skill](https://github.com/varunr89/resume-tailoring-skill) by Varun Ramesh, saving MD, DOCX and PDF. It may only reword, reorder and emphasize real experience, never invent it.
 3. Fills in the application in my own browser, using standing answers from a private profile file.
 4. **Stops on the final review page** and tells me what's on it. It submits only after I say yes for that job.
-5. Logs the submitted application in a Notion database.
+5. Logs the submitted application in a tracker (a CSV file or a Notion database).
 
 Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, assessments, fees, e-signatures, or a required question it can't answer truthfully) gets collected and asked about together, while the agent moves on to the next job.
 
@@ -55,22 +55,32 @@ Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, ass
 - **Batch the interruptions.** Blockers are collected and asked about at once instead of interrupting per job.
 - **Field notes as memory.** [`docs/portal-notes.md`](docs/portal-notes.md) records how Greenhouse, Lever, Rippling, Oracle, SmartRecruiters and others behave under automation, so later runs don't rediscover the same quirks.
 
-## Setup
+## Quick start
 
-1. Install the skills: copy `skills/job-digest` and `skills/job-application` into `~/.claude/skills/` (or your project's `.claude/skills/`).
-2. Install the third-party [resume-tailoring skill](https://github.com/varunr89/resume-tailoring-skill) per its README.
-3. Copy the config templates and fill them in (the real files are git-ignored):
-   ```bash
-   cp config/profile.example.md config/profile.md
-   cp config/background.example.md config/background.md
-   cp config/screen.example.md config/screen.md   # optional
-   ```
-4. Put your base resume (Markdown) in a resume library folder and point `profile.md` at it.
-5. Set up a tracker. The reference setup uses a Notion database with the fields listed in the application skill.
-6. Schedule the digest: a weekday-morning scheduled Claude task that runs the `job-digest` skill.
-7. Give the agent access to your browser (for example, Claude in Chrome) so it can fill forms where you are already signed in.
+You need [Claude Code](https://claude.com/claude-code). Everything else is optional.
 
-Then, each morning: read the digest, reply with the numbers you want, and review each application before it goes out.
+```bash
+git clone https://github.com/humzamshaikh/claude-job-application-agent.git
+cd claude-job-application-agent
+./install.sh                 # or ./install.sh --project to install into ./.claude/skills
+git clone https://github.com/varunr89/resume-tailoring-skill.git ~/.claude/skills/resume-tailoring
+```
+
+`install.sh` copies the two skills into `~/.claude/skills/`, creates your private `config/profile.md`, `config/background.md` and `config/screen.md` from the templates (all git-ignored), and creates an empty `applications.csv` tracker. It never overwrites files that already exist.
+
+Then:
+
+1. **Fill in your details.** `profile.md` holds standing answers for forms, `background.md` is a resume summary used for fit scoring, and `screen.md` (optional) lists industries to exclude or flag.
+2. **Add your resume.** Put a Markdown base resume in a folder and set its path in `profile.md`.
+3. **Try the digest.** In Claude Code, ask: "run the job-digest skill". See [`examples/sample-digest.md`](examples/sample-digest.md) for what the output looks like.
+4. **Apply.** Reply with the numbers you want ("apply to 1 and 4"). For form filling, give Claude browser access (for example, [Claude in Chrome](https://claude.com/chrome)) so it can work where you're already signed in. Without it, the agent can still tailor resumes and draft answers for you to paste.
+5. **Schedule it (optional).** Run the digest on weekday mornings as a scheduled Claude task, or with any scheduler that runs `claude -p "run the job-digest skill"`.
+
+### Tracking: CSV or Notion
+
+By default, submitted applications are appended to `applications.csv` (Company, Role, Type, Location, Job Link, Date Applied, Status, Notes). It opens in Excel, Numbers or Google Sheets.
+
+To use Notion instead, create a database with those same fields, connect the Notion connector to Claude, and set `Tracker:` in `profile.md` to the database URL.
 
 ## Repository layout
 
@@ -84,6 +94,10 @@ config/
   screen.example.md          industries to exclude / flag (template)
 docs/
   portal-notes.md            how common ATS portals behave under automation
+examples/
+  sample-digest.md           illustrative digest output (made-up companies)
+  applications.example.csv   empty CSV tracker
+install.sh                   quick-start installer
 THIRD_PARTY.md               credits for the resume-tailoring skill
 ```
 

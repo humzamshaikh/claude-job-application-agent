@@ -57,7 +57,7 @@ See `docs/portal-notes.md` for how specific applicant tracking systems behave.
 
 ### 5. Log it
 
-Add a row to the tracker, **only for jobs actually submitted**:
+Add a row to the tracker set in `profile.md`, **only for jobs actually submitted**. The tracker can be a Notion database or a CSV file (`applications.csv`, created by `install.sh`; append one line per application, quoting fields that contain commas). Use these fields:
 
 | Field | Value |
 |---|---|
