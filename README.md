@@ -58,6 +58,18 @@ Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, ass
 - **Batch the interruptions.** Blockers are collected and asked about at once instead of interrupting per job.
 - **Field notes as memory.** [`docs/portal-notes.md`](docs/portal-notes.md) records how Greenhouse, Lever, Rippling, Oracle, SmartRecruiters and others behave under automation, so later runs don't rediscover the same quirks.
 
+## Results so far
+
+> Early numbers: about one week of data from my own job search (December 2026). I'll update this as more comes in.
+
+| | Before | With this workflow |
+|---|---|---|
+| Applications per week | ~1–2 (my estimate) | ~21 (17 submitted in the first 4 weekdays) |
+| Applications per active day | n/a | ~4 (range 2–7) |
+| Response / interview rate | n/a | to be updated |
+
+Every one of those applications was picked by me and reviewed on the final page before it was submitted. The speedup comes from removing the tedious parts (finding roles, tailoring the resume, filling in forms, logging), not from skipping the human review.
+
 ## Quick start
 
 You need [Claude Code](https://claude.com/claude-code). Everything else is optional.
