@@ -69,6 +69,13 @@ Add a row to the tracker set in `profile.md`, **only for jobs actually submitted
 | Date Applied | Today |
 | Status | Applied |
 | Notes | Resume file name, plus anything unusual |
+| Contact | Recruiter or hiring-manager email if the posting or confirmation gives one, else blank |
+| Next Step | Blank (used for follow-ups) |
+| Next Step Date | Blank |
+
+## Recording follow-ups
+
+When the user says they sent a follow-up (for example "sent F1, F3" after a digest), update each matching row: Next Step = `Followed up`, Next Step Date = today. When they report a reply, set Status (OA, Recruiter Screen, Interviewing, Rejected, Offer) and clear Next Step if nothing is pending. Never send follow-ups yourself.
 
 ## Stop and ask the user when
 

@@ -18,6 +18,10 @@ The digest reads this file to decide what to search for and where. Delete or com
 - Hacker News "Who is hiring?": on
 - Wellfound: on
 
+## Follow-ups
+- Follow-ups: on
+- follow_up_after_days: 14
+
 ## Company job boards (watchlist)
 Companies you'd like to work at, checked directly through their public job-board feeds.
 Find a company's token in its careers URL, for example `boards.greenhouse.io/<token>`,

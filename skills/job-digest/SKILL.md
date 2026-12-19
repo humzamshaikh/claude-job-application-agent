@@ -7,7 +7,7 @@ description: Build a daily, ranked digest of newly posted roles (entry-level sof
 
 Produce a short, numbered digest of roles posted since the last run, so the user can reply with "apply to 1, 3 and 9" and hand those picks to the `job-application` skill.
 
-This is a **read-only research task**. Never apply to a job, submit a form, or send a message.
+This is a **read-only research task**. Never apply to a job, submit a form, send a message, or edit the tracker.
 
 ## Inputs
 
@@ -82,6 +82,21 @@ Compare each role to `config/background.md`:
 - If the user doesn't need sponsorship, ignore sponsorship entirely.
 - For the most promising postings only, open the application link to check graduation year, required skills, and hard blockers (required master's/PhD, years of experience, clearance). If a site is rate-limited, retry once later in the run, then say which postings couldn't be checked.
 
+## Step 3b: Follow-ups on past applications
+
+Skip this step if `sources.md` turns follow-ups off or no tracker is configured.
+
+- Read the tracker set in `profile.md` (`applications.csv` or a Notion database). Fields used: Company, Role, Status, Date Applied, Contact, Next Step, Next Step Date. If the tracker can't be read, say so in one line and skip.
+- Compute in code, using today's date:
+  - **Due:** Status is `Applied`, Date Applied is at least `follow_up_after_days` ago (default 14), and Next Step doesn't show a follow-up was sent.
+  - **Second nudge / close out:** a follow-up was sent at least 14 days ago (Next Step Date) and Status is still `Applied`. Suggest one final note, or marking it `Ghosted` after 45 days.
+  - Skip any other status (OA, Recruiter Screen, Interviewing, Offer, Rejected, Withdrawn, Ghosted).
+- If an email connector is available, search for messages from or about each due company since Date Applied. If one turns up, don't draft; list it as "Possible reply found: update Status" with the subject line.
+- Pick at most 5, oldest first, and draft a message the user sends themselves:
+  - Contact has an email: subject plus 3–4 sentences (under 90 words): role and date applied, one specific line tying real experience to the role, a polite ask about timeline.
+  - Otherwise: a LinkedIn note under 300 characters, plus "Find: a recruiter or hiring manager for <team> at <company>". Never look up or guess anyone's name or contact details.
+  - Use only the real background in `background.md`.
+
 ## Step 4: Write the digest
 
 Short and scannable. Number every role in "Apply to these", "Watchlist", "Startups" and "Part-time student roles" with **one running sequence** across those sections. Omit any section with nothing new.
@@ -93,5 +108,6 @@ Short and scannable. Number every role in "Apply to these", "Watchlist", "Startu
 - **Part-time student roles** (at most 5): same fields, plus hours per week and term if stated.
 - **Maybe:** partial fits, one line each with the reason.
 - **Everything else posted:** company and role only, with exclusion tags.
+- **Follow-ups:** labeled F1, F2… (separate from the apply numbers). For each: company, role, days since applied, which rule triggered it, and the draft. If none are due, say so in one line. End with: "Reply 'sent F1' and I'll mark it followed up in the tracker."
 
 State only what the list or posting says. If something couldn't be verified, say so.

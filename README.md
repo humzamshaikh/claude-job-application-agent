@@ -33,6 +33,7 @@ Runs as a scheduled task on weekday mornings. It:
 - Optionally adds part-time student roles from the SimplifyJobs off-season internship list.
 - Applies a configurable **values screen** (industries to exclude or flag).
 - Scores each role against a summary of my resume: graduation window, required skills I don't have, location tier, clearance requirements.
+- **Tracks follow-ups:** flags applications with no reply after two weeks (optionally checking your inbox for replies first) and drafts a short follow-up email or LinkedIn note for you to send yourself. Nothing is sent automatically.
 - Outputs one numbered list across sections, so I can reply "apply to 1, 3 and 9". For startups it adds a "Reach out:" line with the contact named in the posting and a one-sentence hook.
 
 It is strictly read-only: it never applies or sends anything.
@@ -80,7 +81,7 @@ Then:
 
 ### Tracking: CSV or Notion
 
-By default, submitted applications are appended to `applications.csv` (Company, Role, Type, Location, Job Link, Date Applied, Status, Notes). It opens in Excel, Numbers or Google Sheets.
+By default, submitted applications are appended to `applications.csv` (Company, Role, Type, Location, Job Link, Date Applied, Status, Notes, Contact, Next Step, Next Step Date). The last three power follow-up tracking. It opens in Excel, Numbers or Google Sheets.
 
 To use Notion instead, create a database with those same fields, connect the Notion connector to Claude, and set `Tracker:` in `profile.md` to the database URL.
 

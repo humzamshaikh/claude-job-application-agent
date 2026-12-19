@@ -65,4 +65,17 @@
 - Lucky Dice Co: SWE New Grad (excluded: gambling)
 - ...
 
+## Follow-ups
+
+**F1. Contoso Cloud**: Associate Software Engineer (applied 16 days ago, still "Applied")
+- LinkedIn note (no contact on file): "Hi! I applied for the Associate Software Engineer role on Contoso's platform team two weeks ago. I've built serverless backends on AWS and would love to learn whether the team is still reviewing applications. Thanks!"
+- Find: a recruiter or engineering manager for the platform team at Contoso Cloud.
+
+**F2. Northwind Payments**: Software Engineer, New Grad (followed up 15 days ago, applied 47 days ago)
+- Suggest marking as Ghosted, or one last short note.
+
+Possible reply found: **Litware** ("Your application to Litware: next steps"). Update Status.
+
+Reply "sent F1" and I'll mark it followed up in the tracker.
+
 Sources not read today: Wellfound (blocked automated fetch).
