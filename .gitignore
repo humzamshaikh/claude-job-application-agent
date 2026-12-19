@@ -1,0 +1,10 @@
+# Personal config: never commit
+config/profile.md
+config/background.md
+config/screen.md
+# Resumes and generated output
+resumes/
+output/
+*.pdf
+*.docx
+.DS_Store
