@@ -1,0 +1,6 @@
+Company,Role,Type,Location,Job Link,Date Applied,Status,Notes,Contact,Next Step,Next Step Date,Source
+Contoso Cloud,Associate Software Engineer,New Grad,Remote,https://example.com/contoso/old,2026-11-20,Applied,,,,
+Adatum,Software Engineer,New Grad,Remote,,2026-12-10,Applied,,recruiter@example.com,,
+Woodgrove,Software Engineer,New Grad,Austin,,2026-11-01,Applied,,,Followed up,2026-11-20
+Proseware,Software Engineer,New Grad,Remote,,2026-11-25,Applied,,,Followed up,2026-12-12
+Graphic Design Institute,Frontend Engineer,New Grad,Remote,,2026-11-01,Rejected,,,,

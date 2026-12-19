@@ -8,7 +8,7 @@ output/
 *.pdf
 *.docx
 .DS_Store
-applications.csv
+/applications.csv
 config/jobagent.toml
 *service-account*.json
 # Python
