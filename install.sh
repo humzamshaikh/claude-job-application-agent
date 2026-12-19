@@ -24,7 +24,7 @@ for skill in job-digest job-application; do
 done
 
 echo "Creating config files (existing ones are kept)"
-for name in profile background screen; do
+for name in profile background screen sources; do
   target="$REPO_DIR/config/$name.md"
   if [[ -f "$target" ]]; then
     echo "  config/$name.md already exists; keeping it"
@@ -52,7 +52,8 @@ fi
 cat <<MSG
 
 Then:
-  1. Fill in config/profile.md, config/background.md and (optionally) config/screen.md
+  1. Fill in config/profile.md and config/background.md; adjust config/sources.md (role types,
+     company watchlist) and, optionally, config/screen.md
   2. Put your base resume (Markdown) in a folder and set its path in profile.md
   3. Try it: in Claude Code, ask "run the job-digest skill"
   4. Optional: schedule the digest for weekday mornings (see README)
