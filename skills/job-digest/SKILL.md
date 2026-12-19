@@ -16,17 +16,40 @@ Read these before starting:
 - `config/profile.md`: graduation date, location tiers, career interests, timezone.
 - `config/background.md`: skills, experience and projects used to judge fit.
 - `config/screen.md` (optional): industries to exclude or flag.
-- `config/sources.md`: which role types and seniority levels to look for, which sources are on, and a watchlist of company job boards. If it is missing, default to new-grad / entry-level software engineering with every aggregated source on and no watchlist.
+- `config/jobagent.toml`: title keywords, max years of experience, which sources are on (`[sources]`, `[skill]`), the company watchlist, location tiers, profile skills, keyword screen and tracker settings. If it is missing, default to new-grad / entry-level software engineering with every source on and no watchlist.
 
 **Role filter.** Everywhere below, "matching roles" means roles whose type is in the configured role types, whose seniority is in the configured levels, whose title passes the include/skip keywords, and that ask for no more than the configured years of experience. Only check sources that are switched on.
 
 Work out today's date in the user's timezone first. The intended schedule is weekday mornings, shortly before the user does applications.
+
+## Step 0: Run the jobagent CLI (recommended)
+
+If `jobagent` is installed (`pip install -e .` in this repo), let it do the exact work:
+
+```bash
+git clone --depth 1 https://github.com/SimplifyJobs/New-Grad-Positions /tmp/simplify   # optional, faster
+jobagent digest --format json --simplify-file /tmp/simplify/.github/scripts/listings.json
+jobagent followups --format json
+```
+
+`digest` covers SimplifyJobs, the watchlist boards and Hacker News. It applies the date window (Mondays reach back to Friday), the role filter, cross-source dedupe, the **duplicate guard**, the keyword screen and location tiers, and returns each role with a 0–100 score and the reasons behind it. Its `errors` list names sources it couldn't read. Report them in one line.
+
+Then do only what the CLI can't:
+- Steps 1b (Y Combinator, Wellfound) and 1c, if switched on in `[skill]`.
+- Review the screen: the CLI's keyword screen is a first pass. Judge each kept company's core business against `screen.md`.
+- Verify the top candidates (Step 3), then write the digest (Step 4) using the CLI's ranking as a starting point, not a final answer.
+
+Without the CLI, follow Steps 1–3 by hand.
 
 ## Step 1: New-grad postings (SimplifyJobs)
 
 - Clone `https://github.com/SimplifyJobs/New-Grad-Positions` with `--depth 1`. Prefer the structured `.github/scripts/listings.json` (company, title, locations, url, date posted, active, category). Fall back to the "Software Engineering New Grad Roles" table in `README.md`. If cloning fails, use web fetch.
 - Keep matching roles posted in the last 24 hours (use the listing's category field to match role types). On Mondays, cover everything since Friday morning. Keep only active roles.
 - **Filter in code, not by eye.** If posting dates can't be determined, say so instead of guessing.
+
+## Duplicate guard (every source)
+
+Skip roles already in the tracker, whatever their status: the same link (ignoring query parameters, `www` and trailing slashes), or the same company and role after removing noise like "New Grad", the year, "Remote", or a trailing "I". That catches reposts under a new link. List the skipped roles in one line, "Already applied (skipped): …", so nothing disappears silently. A different level at the same company ("Software Engineer II") is not a duplicate.
 
 ## Step 1b: Startup postings
 
@@ -40,7 +63,7 @@ Matching roles only (see the role filter above).
 
 ## Step 1b2: Company job boards (watchlist)
 
-For each company in the `sources.md` watchlist, read its public job-board feed. These are official, documented, unauthenticated JSON endpoints:
+For each company in the `[[watchlist]]` of `jobagent.toml`, read its public job-board feed. These are official, documented, unauthenticated JSON endpoints:
 
 | ATS | Endpoint | Useful fields |
 |---|---|---|
@@ -84,7 +107,7 @@ Compare each role to `config/background.md`:
 
 ## Step 3b: Follow-ups on past applications
 
-Skip this step if `sources.md` turns follow-ups off or no tracker is configured.
+Skip this step if `[skill] follow_ups` is off or no tracker is configured. `jobagent followups --format json` computes the list below.
 
 - Read the tracker set in `profile.md` (`applications.csv` or a Notion database). Fields used: Company, Role, Status, Date Applied, Contact, Next Step, Next Step Date. If the tracker can't be read, say so in one line and skip.
 - Compute in code, using today's date:
@@ -96,6 +119,10 @@ Skip this step if `sources.md` turns follow-ups off or no tracker is configured.
   - Contact has an email: subject plus 3–4 sentences (under 90 words): role and date applied, one specific line tying real experience to the role, a polite ask about timeline.
   - Otherwise: a LinkedIn note under 300 characters, plus "Find: a recruiter or hiring manager for <team> at <company>". Never look up or guess anyone's name or contact details.
   - Use only the real background in `background.md`.
+
+## Weekly summary (Fridays)
+
+On Fridays (or when asked), add a short summary after the digest, or run it as its own scheduled task. Run `jobagent weekly` when available: applications sent this week versus last week, by type and source; all-time replies by status; follow-ups due; and a per-source table of applied, replies, positive replies (OA or later) and reply rate. Sources with too few applications say "too few to tell". Suggest dropping a source only when it has 10+ applications and no replies.
 
 ## Step 4: Write the digest
 

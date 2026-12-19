@@ -1,8 +1,10 @@
 # Claude Job Application Agent
 
+[![CI](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml)
+
 An AI agent workflow, built as [Claude Code](https://claude.com/claude-code) skills, that finds newly posted jobs every morning (entry-level software engineering by default, configurable), ranks them against my background, and then handles the tedious parts of applying: tailoring the resume, filling in the form, and logging the result. **A human picks every job and reviews every application before it is submitted.**
 
-I designed this workflow with Claude Code while applying to new-grad roles. It's mostly prompt and workflow design rather than traditional code: the "program" is a set of instructions, rules and guardrails that an LLM agent follows using a browser, a shell, and a tracker.
+I designed this workflow with Claude Code while applying to new-grad roles. It has two halves: **Claude skills** (instructions, rules and guardrails the agent follows using a browser, a shell and a tracker) for the parts that need judgment, and **`jobagent`, a small tested Python package** for the parts that need to be exact: fetching postings, date windows, deduplication, scoring, and tracking.
 
 ## How it works
 
@@ -17,10 +19,10 @@ I designed this workflow with Claude Code while applying to new-grad roles. It's
  │  Wellfound          ─┤   │                  │  4. PAUSE on review page ◀── human OK │
  │  Greenhouse/Lever/  ─┘   │                  │  5. submit, log row in tracker        │
  │  Ashby watchlist         │                  │                                       │
- │  filter by date (code)   │                  │                                       │
- │  values screen           │                  │  stops for: CAPTCHA, sign-in, codes,  │
- │  fit score vs background │                  │  unknown required questions, fees,    │
- │  rank + number           │                  │  assessments, e-signatures            │
+ │  jobagent CLI (code):    │                  │                                       │
+ │   date window, dedupe,   │                  │  stops for: CAPTCHA, sign-in, codes,  │
+ │   duplicate guard, score │                  │  unknown required questions, fees,    │
+ │  Claude: judge + write   │                  │  assessments, e-signatures            │
  └──────────────────────────┘                  └───────────────────────────────────────┘
 ```
 
@@ -29,10 +31,12 @@ I designed this workflow with Claude Code while applying to new-grad roles. It's
 Runs as a scheduled task on weekday mornings. It:
 
 - Pulls new postings from the [SimplifyJobs New-Grad list](https://github.com/SimplifyJobs/New-Grad-Positions) (cloned and filtered **in code** by posted date, not eyeballed), Y Combinator's job board, the Hacker News "Who is hiring?" thread (via the Algolia API), Wellfound, and a **watchlist of companies** checked directly through their public Greenhouse, Lever and Ashby job-board APIs.
-- Searches for the role types and seniority levels you configure in `config/sources.md` (for example backend + data engineering internships), not just new-grad SWE.
+- Searches for the role types and seniority levels you configure in `config/jobagent.toml` (for example backend + data engineering internships), not just new-grad SWE.
+- **Duplicate guard:** skips anything already in your tracker, including reposts under a new link (same company and role after normalizing titles like "Software Engineer I, New Grad 2027").
 - Optionally adds part-time student roles from the SimplifyJobs off-season internship list.
 - Applies a configurable **values screen** (industries to exclude or flag).
 - Scores each role against a summary of my resume: graduation window, required skills I don't have, location tier, clearance requirements.
+- **Weekly summary:** every Friday, applications sent vs. last week, replies by status, and which sources actually get replies, so weak sources can be dropped.
 - **Tracks follow-ups:** flags applications with no reply after two weeks (optionally checking your inbox for replies first) and drafts a short follow-up email or LinkedIn note for you to send yourself. Nothing is sent automatically.
 - Outputs one numbered list across sections, so I can reply "apply to 1, 3 and 9". For startups it adds a "Reach out:" line with the contact named in the posting and a one-sentence hook.
 
@@ -46,7 +50,9 @@ For each job I pick, the agent:
 2. Tailors my resume with the [resume-tailoring skill](https://github.com/varunr89/resume-tailoring-skill) by Varun Ramesh, saving MD, DOCX and PDF. It may only reword, reorder and emphasize real experience, never invent it.
 3. Fills in the application in my own browser, using standing answers from a private profile file.
 4. **Stops on the final review page** and tells me what's on it. It submits only after I say yes for that job.
-5. Logs the submitted application in a tracker (a CSV file or a Notion database).
+5. Logs the submitted application in a tracker (a CSV file, a Google Sheet, or a Notion database).
+
+When a form asks something new, the answer is saved to the profile so it's only asked once.
 
 Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, assessments, fees, e-signatures, or a required question it can't answer truthfully) gets collected and asked about together, while the agent moves on to the next job.
 
@@ -54,9 +60,47 @@ Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, ass
 
 - **Human in the loop by default.** Job choice and final submit are always the human's. "Auto submit" exists as a switch, but review-first is the default.
 - **Factual integrity.** The resume step can't add skills, titles or results. Written answers come only from real background.
-- **Deterministic where it matters.** Date filtering runs as code over structured listing data, so "posted since yesterday" is exact.
+- **Deterministic where it matters.** Date windows, dedupe and scoring run as tested code, so "posted since yesterday" is exact and every score comes with its reasons.
 - **Batch the interruptions.** Blockers are collected and asked about at once instead of interrupting per job.
 - **Field notes as memory.** [`docs/portal-notes.md`](docs/portal-notes.md) records how Greenhouse, Lever, Rippling, Oracle, SmartRecruiters and others behave under automation, so later runs don't rediscover the same quirks.
+
+## The `jobagent` CLI
+
+A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the digest skill calls. Claude handles judgment; the code handles what must be exact.
+
+| Command | What it does |
+|---|---|
+| `jobagent init --resume resume.md` | Guided profile setup. Pre-fills contact and education from your resume, asks the rest one question at a time, and defaults demographic questions to "Decline to self-identify". |
+| `jobagent digest --format json\|md` | Fetches SimplifyJobs, Greenhouse/Lever/Ashby boards and HN; applies the date window, role filter, dedupe, duplicate guard, keyword screen and location tiers; returns roles with a 0–100 score and the reasons behind it. |
+| `jobagent followups` | Applications due for a follow-up (14 days with no reply), a second nudge, or closing out. |
+| `jobagent weekly` | Weekly summary: sent vs. last week, replies by status, reply rate by source. |
+| `jobagent log …` / `jobagent followed-up <company>` | Write to the tracker (CSV or Google Sheet). |
+| `jobagent profile learn --question … --answer …` | Save an answer to a new form question so it's never asked again. |
+
+Example `digest --format md` output, generated from the test fixtures (made-up companies):
+
+```
+Fetched 10, in window 9, role match 7, unique 6, excluded by screen 1, already applied 1.
+
+1. **Northwind Payments**: Software Engineer, New Grad 2027 (San Francisco, CA) [score 79]
+   - simplify (also on greenhouse:northwind), posted Dec 20: https://example.com/northwind/swe
+   - Why: +20 first-choice location; +3 skills match: python; -4 mentions skills you don't list: go, kubernetes; +10 graduation window includes [2027]
+2. **Litware**: Software Engineer I (Remote - US) [score 76]
+   - lever:litware, posted Dec 20: https://example.com/lever/lv1
+
+Already applied (skipped): Contoso Cloud Inc. (same company and role (likely a repost))
+
+Excluded: Lucky Dice Co (excluded: gambling)
+
+Sources not read: Moved Co (lever:movedco): https://api.lever.co/v0/postings/movedco?mode=json: HTTP Error 404: Not Found
+```
+
+**Quality:** 49 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
+
+```bash
+pip install -e ".[dev]"
+pytest && ruff check . && ruff format --check .
+```
 
 ## Results so far
 
@@ -82,25 +126,29 @@ cd claude-job-application-agent
 git clone https://github.com/varunr89/resume-tailoring-skill.git ~/.claude/skills/resume-tailoring
 ```
 
-`install.sh` copies the two skills into `~/.claude/skills/`, creates your private `config/profile.md`, `background.md`, `screen.md` and `sources.md` from the templates (all git-ignored), and creates an empty `applications.csv` tracker. It never overwrites files that already exist.
+`install.sh` copies the two skills into `~/.claude/skills/`, installs the `jobagent` CLI (if Python 3.11+ is available), creates your private `config/background.md`, `screen.md` and `jobagent.toml` from the templates (all git-ignored), and creates an empty `applications.csv` tracker. It never overwrites files that already exist.
 
 Then:
 
-1. **Fill in your details.** `profile.md` holds standing answers for forms, `background.md` is a resume summary used for fit scoring, `screen.md` (optional) lists industries to exclude or flag, and `sources.md` sets role types, seniority, which sources are on, and your company watchlist.
+1. **Set up your profile.** Run `jobagent init --resume path/to/resume.md`. It pre-fills what it can from your resume and asks the rest, writing `config/profile.md` (standing answers for forms). Then fill in `background.md` (a resume summary used for fit scoring), adjust `jobagent.toml` (role types, seniority, sources, company watchlist, locations) and, optionally, `screen.md` (industries to exclude or flag).
 2. **Add your resume.** Put a Markdown base resume in a folder and set its path in `profile.md`.
 3. **Try the digest.** In Claude Code, ask: "run the job-digest skill". See [`examples/sample-digest.md`](examples/sample-digest.md) for what the output looks like.
 4. **Apply.** Reply with the numbers you want ("apply to 1 and 4"). For form filling, give Claude browser access (for example, [Claude in Chrome](https://claude.com/chrome)) so it can work where you're already signed in. Without it, the agent can still tailor resumes and draft answers for you to paste.
 5. **Schedule it (optional).** Run the digest on weekday mornings as a scheduled Claude task, or with any scheduler that runs `claude -p "run the job-digest skill"`.
 
-### Tracking: CSV or Notion
+### Tracking: CSV, Google Sheets or Notion
 
-By default, submitted applications are appended to `applications.csv` (Company, Role, Type, Location, Job Link, Date Applied, Status, Notes, Contact, Next Step, Next Step Date). The last three power follow-up tracking. It opens in Excel, Numbers or Google Sheets.
+By default, submitted applications are appended to `applications.csv` (Company, Role, Type, Location, Job Link, Date Applied, Status, Notes, Contact, Next Step, Next Step Date, Source). Contact and the Next Step fields power follow-ups; Source powers the weekly per-source stats.
+
+To use **Google Sheets**, `pip install -e ".[sheets]"`, create a sheet with those column headers (or leave it empty and jobagent adds them), share it with a Google service account, and set `backend = "gsheets"`, `sheet_id` and `credentials_file` under `[tracker]` in `jobagent.toml`. Keep the key file outside the repo. Claude can also update the sheet through the Google Sheets connector. It opens in Excel, Numbers or Google Sheets.
 
 To use Notion instead, create a database with those same fields, connect the Notion connector to Claude, and set `Tracker:` in `profile.md` to the database URL.
 
 ## Repository layout
 
 ```
+src/jobagent/                Python package (fetchers, filters, scoring, tracker, weekly, profile, CLI)
+tests/                       pytest suite + saved sample API responses
 skills/
   job-digest/SKILL.md        daily research + ranking
   job-application/SKILL.md   tailor, fill, pause, log
@@ -108,7 +156,7 @@ config/
   profile.example.md         standing answers for forms (template)
   background.example.md      resume summary for fit scoring (template)
   screen.example.md          industries to exclude / flag (template)
-  sources.example.md         role types, sources, company watchlist (template)
+  jobagent.example.toml      role types, sources, watchlist, scoring, tracker (template)
 docs/
   portal-notes.md            how common ATS portals behave under automation
 examples/
@@ -116,7 +164,7 @@ examples/
   applications.example.csv   empty CSV tracker
 install.sh                   quick-start installer
 CONTRIBUTING.md              how to add sources, portal notes and fixes
-.github/                     issue and pull request templates
+.github/                     CI workflow, issue and pull request templates
 THIRD_PARTY.md               credits for the resume-tailoring skill
 ```
 

@@ -44,6 +44,7 @@ Use the user's own browser, where they are already signed in.
 - Contact info and education come from the resume and `profile.md`.
 - Upload the tailored PDF.
 - Short written questions ("Why this company?"): brief, honest answers from the user's real background, under 100 words unless the form asks for more.
+- **New questions:** if a required question isn't covered by `profile.md`, collect it for the user (see "Stop and ask"). Once they answer, save it with `jobagent profile learn --question "..." --answer "..."` (or add a `- Q: … | A: …` line under `## Learned answers` by hand) so they're never asked twice. Check `## Learned answers` before asking.
 - Voluntary demographic questions: use the user's answers in `profile.md`, or "Decline to self-identify" if none are given.
 
 See `docs/portal-notes.md` for how specific applicant tracking systems behave.
@@ -57,7 +58,7 @@ See `docs/portal-notes.md` for how specific applicant tracking systems behave.
 
 ### 5. Log it
 
-Add a row to the tracker set in `profile.md`, **only for jobs actually submitted**. The tracker can be a Notion database or a CSV file (`applications.csv`, created by `install.sh`; append one line per application, quoting fields that contain commas). Use these fields:
+Add a row to the tracker, **only for jobs actually submitted**. The tracker can be a CSV file (default; `jobagent log --company … --role … --source …`), a Google Sheet (`backend = "gsheets"` in `jobagent.toml`, or the Google Sheets connector), or a Notion database. Use these fields:
 
 | Field | Value |
 |---|---|
@@ -72,10 +73,11 @@ Add a row to the tracker set in `profile.md`, **only for jobs actually submitted
 | Contact | Recruiter or hiring-manager email if the posting or confirmation gives one, else blank |
 | Next Step | Blank (used for follow-ups) |
 | Next Step Date | Blank |
+| Source | Where the role came from (simplify, hn, yc, greenhouse, lever, ashby…); powers the weekly summary |
 
 ## Recording follow-ups
 
-When the user says they sent a follow-up (for example "sent F1, F3" after a digest), update each matching row: Next Step = `Followed up`, Next Step Date = today. When they report a reply, set Status (OA, Recruiter Screen, Interviewing, Rejected, Offer) and clear Next Step if nothing is pending. Never send follow-ups yourself.
+When the user says they sent a follow-up (for example "sent F1, F3" after a digest), run `jobagent followed-up "<Company>"` or update each matching row: Next Step = `Followed up`, Next Step Date = today. When they report a reply, set Status (OA, Recruiter Screen, Interviewing, Rejected, Offer) and clear Next Step if nothing is pending. Never send follow-ups yourself.
 
 ## Stop and ask the user when
 

@@ -1,0 +1,71 @@
+# jobagent settings (copy to config/jobagent.toml; install.sh does this; it's git-ignored)
+# Used by the `jobagent` CLI and read by the job-digest skill.
+
+[search]
+# A title must contain one of these to count (case-insensitive).
+title_keywords = ["software", "engineer", "developer", "swe"]
+# Titles containing any of these whole words are skipped.
+exclude_title_keywords = ["senior", "sr.", "staff", "principal", "lead", "manager", "director"]
+# Postings asking for more years than this are skipped.
+max_years_experience = 1
+# SimplifyJobs categories to keep. Others: "AI/ML/Data", "Product", "Quant", "Hardware".
+simplify_categories = ["Software", "Software Engineering"]
+# Hacker News posts must mention one of these.
+hn_keywords = ["new grad", "new-grad", "entry level", "entry-level", "junior", "early career"]
+
+[timing]
+timezone = "America/Los_Angeles"
+run_hour = 7          # the digest's scheduled hour; Monday runs cover back to Friday at this hour
+
+[sources]
+simplify_new_grad = true
+hn_who_is_hiring = true
+
+# Sources the skill reads itself (no stable API, so not in the CLI):
+[skill]
+yc_jobs = true
+wellfound = true
+part_time_roles = false
+follow_ups = true
+
+# Company job boards, checked through their public APIs.
+# Find the token in the careers URL: boards.greenhouse.io/<token>, jobs.lever.co/<token>,
+# jobs.ashbyhq.com/<token>.
+[[watchlist]]
+company = "Example Co"
+ats = "greenhouse"    # greenhouse | lever | ashby
+token = "exampleco"
+
+[locations]
+# Matched against each posting's locations. Two- or three-letter entries match whole words.
+tier1 = ["Remote", "<Your City>", "<Your State>", "<ST>"]
+tier2 = ["New York", "NY", "Seattle", "WA"]
+outside_country = ["Canada", "United Kingdom", "UK", "London", "India", "Germany", "Toronto"]
+
+[profile]
+graduation_years = [2027]
+skills = ["python", "javascript", "typescript", "java", "sql", "react", "node.js", "aws"]
+
+[screen]
+# Keyword pre-screen. The skill still reviews each company's core business.
+exclude_companies = []
+gray_companies = {}   # e.g. { "Example Bank" = "interest-based lending" }
+
+[screen.exclude]
+# reason = ["keywords", ...]
+gambling = ["sportsbook", "casino", "sports betting", "igaming"]
+
+[screen.gray]
+# reason = ["keywords", ...]
+
+[tracker]
+backend = "csv"             # "csv" or "gsheets"
+path = "applications.csv"   # csv backend
+# Google Sheets backend (pip install "jobagent[sheets]"): share the sheet with a Google
+# service account, save its JSON key outside the repo, and fill these in.
+# sheet_id = "<id from the sheet URL>"
+# credentials_file = "~/.config/jobagent/service-account.json"
+# worksheet = ""
+follow_up_after_days = 14
+second_nudge_after_days = 14
+ghost_after_days = 45

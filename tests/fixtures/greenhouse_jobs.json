@@ -1,0 +1,9 @@
+{"jobs": [
+  {"id": 1, "title": "Software Engineer, New Grad", "absolute_url": "https://example.com/gh/1",
+   "location": {"name": "San Francisco, California, United States"},
+   "first_published": "2026-12-20T10:00:00-08:00", "updated_at": "2026-12-20T10:00:00-08:00",
+   "content": "&lt;p&gt;We use Python, Go and Kubernetes. Open to 2027 graduates.&lt;/p&gt;"},
+  {"id": 2, "title": "Backend Engineer", "absolute_url": "https://example.com/gh/2",
+   "location": {"name": "New York, NY"}, "updated_at": "2026-12-20T09:00:00-05:00",
+   "content": "&lt;p&gt;Requires 5+ years of backend experience.&lt;/p&gt;"}
+], "meta": {"total": 2}}

@@ -4,7 +4,7 @@ Thanks for helping. This project is mostly prompts and workflow rules for Claude
 
 ## Ways to help
 
-- **Add a job source.** Update `skills/job-digest/SKILL.md` with where to fetch it, how to filter it by date and role **in code**, and what to do when it can't be read. Prefer official APIs or public data feeds over scraping, and respect each site's terms.
+- **Add a job source.** Add a fetcher in `src/jobagent/fetchers/` (returning `Job` objects, with a test and fixture), or, for sources without a stable API, update `skills/job-digest/SKILL.md` with where to fetch it, how to filter it by date and role **in code**, and what to do when it can't be read. Prefer official APIs or public data feeds over scraping, and respect each site's terms.
 - **Add portal notes.** If you learned how an applicant tracking system behaves under automation, add a row or bullet to `docs/portal-notes.md`. Describe the behavior, not a specific company's job.
 - **Improve the skills.** Tighten instructions, fix ambiguous steps, or add guardrails.
 - **Report a problem.** Open an issue with the template.
@@ -22,7 +22,7 @@ These are the core design rules. Changes that weaken them won't be merged.
 ## Making a change
 
 1. Fork the repo and create a branch.
-2. Make your change. If you edit `install.sh`, check it with `bash -n install.sh` and run it in a throwaway `HOME` (for example `HOME=$(mktemp -d) ./install.sh`).
+2. Make your change. For Python changes, install with `pip install -e ".[dev]"` and run `pytest`, `ruff check .` and `ruff format --check .` (CI runs the same). Tests use saved sample responses in `tests/fixtures/`; add a fixture rather than calling a live API. If you edit `install.sh`, check it with `bash -n install.sh` and run it in a throwaway `HOME` (for example `HOME=$(mktemp -d) ./install.sh`).
 3. If you change a skill, try it in Claude Code at least once and mention what you tested in the pull request.
 4. Open a pull request using the template.
 

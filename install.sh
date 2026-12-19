@@ -24,7 +24,7 @@ for skill in job-digest job-application; do
 done
 
 echo "Creating config files (existing ones are kept)"
-for name in profile background screen sources; do
+for name in background screen; do
   target="$REPO_DIR/config/$name.md"
   if [[ -f "$target" ]]; then
     echo "  config/$name.md already exists; keeping it"
@@ -33,6 +33,20 @@ for name in profile background screen sources; do
     echo "  created config/$name.md"
   fi
 done
+
+if [[ -f "$REPO_DIR/config/jobagent.toml" ]]; then
+  echo "  config/jobagent.toml already exists; keeping it"
+else
+  cp "$REPO_DIR/config/jobagent.example.toml" "$REPO_DIR/config/jobagent.toml"
+  echo "  created config/jobagent.toml"
+fi
+
+if command -v python3 >/dev/null && python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+  echo "Installing the jobagent CLI (pip install -e .)"
+  python3 -m pip install --quiet -e "$REPO_DIR" && echo "  installed: try 'jobagent --help'"
+else
+  echo "Python 3.11+ not found; skipping the jobagent CLI (the skills still work without it)"
+fi
 
 if [[ ! -f "$REPO_DIR/applications.csv" ]]; then
   cp "$REPO_DIR/examples/applications.example.csv" "$REPO_DIR/applications.csv"
@@ -52,9 +66,11 @@ fi
 cat <<MSG
 
 Then:
-  1. Fill in config/profile.md and config/background.md; adjust config/sources.md (role types,
-     company watchlist) and, optionally, config/screen.md
-  2. Put your base resume (Markdown) in a folder and set its path in profile.md
-  3. Try it: in Claude Code, ask "run the job-digest skill"
-  4. Optional: schedule the digest for weekday mornings (see README)
+  1. Run 'jobagent init --resume <your resume.md>' for a guided profile setup
+     (or copy config/profile.example.md to config/profile.md and edit it)
+  2. Fill in config/background.md; adjust config/jobagent.toml (role types, watchlist,
+     locations) and, optionally, config/screen.md
+  3. Put your base resume (Markdown) in a folder and set its path in profile.md
+  4. Try it: jobagent digest --format md, or ask Claude Code to "run the job-digest skill"
+  5. Optional: schedule the digest for weekday mornings (see README)
 MSG
