@@ -60,12 +60,13 @@ Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, ass
 
 ## Results so far
 
-> Early numbers: about one week of data from my own job search (December 2026). I'll update this as more comes in.
+> Early numbers: about two weeks of data from my own job search (December 7–18, 2026). I'll update this as more comes in.
 
 | | Before | With this workflow |
 |---|---|---|
-| Applications per week | ~1–2 (my estimate) | ~21 (17 submitted in the first 4 weekdays) |
-| Applications per active day | n/a | ~4 (range 2–7) |
+| Applications per week | ~1–2 (my estimate) | ~10 on average; 17 in the most recent week |
+| Total submitted | n/a | 21 in two weeks |
+| Applications per active day | n/a | ~2.6 (range 1–7) |
 | Response / interview rate | n/a | to be updated |
 
 Every one of those applications was picked by me and reviewed on the final page before it was submitted. The speedup comes from removing the tedious parts (finding roles, tailoring the resume, filling in forms, logging), not from skipping the human review.
