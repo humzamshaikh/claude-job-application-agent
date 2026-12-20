@@ -6,6 +6,8 @@
 
 An AI agent workflow, built as [Claude Code](https://claude.com/claude-code) skills, that finds newly posted internships, new-grad and early-career roles every morning (software, data, ML, product, quant, hardware and more), ranks them against my background, and then handles the tedious parts of applying: tailoring the resume, filling in the form, and logging the result. **A human picks every job and reviews every application before it is submitted.**
 
+**Don't use Claude?** The digest, ranking, resume tailoring, form answers, follow-ups and weekly summary also work with **ChatGPT, Gemini, Copilot or a free local model**. See [Use it with any AI](#use-it-with-any-ai). Filling in the form for you is the one part that needs Claude Code today.
+
 I designed this workflow with Claude Code while applying to new-grad roles. It has two halves: **Claude skills** (instructions, rules and guardrails the agent follows using a browser, a shell and a tracker) for the parts that need judgment, and **`jobagent`, a small tested Python package** for the parts that need to be exact: fetching postings, date windows, deduplication, scoring, and tracking.
 
 ## Who it's for
@@ -85,7 +87,7 @@ Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, ass
 
 ## The `jobagent` CLI
 
-A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the digest skill calls. Claude handles judgment; the code handles what must be exact.
+A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the digest skill calls. Claude handles judgment; the code handles what must be exact. The AI commands are optional and use the provider you configure under `[ai]`.
 
 | Command | What it does |
 |---|---|
@@ -95,6 +97,9 @@ A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the
 | `jobagent weekly` | Weekly summary: sent vs. last week, replies by status, reply rate by source. |
 | `jobagent log …` / `jobagent followed-up <company>` | Write to the tracker (CSV or Google Sheet). |
 | `jobagent profile learn --question … --answer …` | Save an answer to a new form question so it's never asked again. |
+| `jobagent digest --ai` | Re-ranks the top roles with your own AI (OpenAI, Gemini, Claude or local Ollama) and adds a fit score, a reason and the biggest gap. |
+| `jobagent tailor --resume … --job <link>` | Tailors your resume to one posting and drafts form answers with your AI. Writes `resume.md`, a print-to-PDF `resume.html` and `kit.md`, and flags any skill or number that wasn't in your original resume. |
+| `jobagent ai check` | One-word test that your `[ai]` provider, key and model work. |
 
 Example `digest --format md` output, generated from the test fixtures (made-up companies):
 
@@ -114,7 +119,7 @@ Excluded: Lucky Dice Co (excluded: gambling)
 Sources not read: Moved Co (lever:movedco): https://api.lever.co/v0/postings/movedco?mode=json: HTTP Error 404: Not Found
 ```
 
-**Quality:** 83 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
+**Quality:** 97 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
 
 ```bash
 pip install -e ".[dev]"
@@ -134,9 +139,25 @@ pytest && ruff check . && ruff format --check .
 
 Every one of those applications was picked by me and reviewed on the final page before it was submitted. The speedup comes from removing the tedious parts (finding roles, tailoring the resume, filling in forms, logging), not from skipping the human review.
 
+## Use it with any AI
+
+| | Claude Code | ChatGPT, Gemini, Copilot | `jobagent` + your API key or Ollama |
+|---|---|---|---|
+| Daily digest and ranking | Yes | Paste the digest | Yes (`digest --ai`) |
+| Tailored resume and form answers | Yes | Yes | Yes (`tailor`) |
+| Fills in the application form | Yes, pauses for your review | Copy and paste | Copy and paste |
+| Follow-ups and weekly summary | Yes | Paste your tracker | Yes |
+
+- **ChatGPT Custom GPT, Gemini Gem, or any assistant with custom instructions:** paste [`prompts/job-assistant.md`](prompts/job-assistant.md) as the instructions and add your `background.md`, `profile.md` and resume as knowledge files.
+- **One-off chats:** [`prompts/tailor-resume.md`](prompts/tailor-resume.md) and [`prompts/rank-digest.md`](prompts/rank-digest.md).
+- **Codex, Cursor, Copilot agent, Gemini CLI:** open the repo. They read [`AGENTS.md`](AGENTS.md).
+- **Command line with your own key:** set `provider = "openai"` (or `gemini`, `claude`, `ollama`) under `[ai]` in `jobagent.toml`, then run `jobagent tailor`.
+
+Step-by-step setup for each: [`docs/other-ai-tools.md`](docs/other-ai-tools.md). The rules don't change: you pick every job, nothing is submitted without you, and nothing goes on your resume that you don't have.
+
 ## Quick start
 
-You need [Claude Code](https://claude.com/claude-code). Everything else is optional.
+This is the Claude Code setup. For other AI tools, see [above](#use-it-with-any-ai) (`./install.sh --no-claude`).
 
 ```bash
 git clone https://github.com/humzamshaikh/claude-job-application-agent.git
@@ -167,6 +188,9 @@ To use Notion instead, create a database with those same fields, connect the Not
 
 ```
 src/jobagent/                Python package (presets, fetchers, filters, eligibility, scoring, tracker, weekly, profile, CLI)
+src/jobagent/ai/             optional AI ranking and tailoring (OpenAI, Gemini, Claude, Ollama)
+prompts/                     paste-in prompts for ChatGPT, Gemini and other assistants
+AGENTS.md                    instructions for Codex, Cursor, Copilot and other coding agents
 tests/                       pytest suite + saved sample API responses
 skills/
   job-digest/SKILL.md        daily research + ranking
@@ -179,6 +203,7 @@ config/
 docs/
   portal-notes.md            how common ATS portals behave under automation
   recruiting-calendar.md     typical timing by candidate type; visa notes
+  other-ai-tools.md          setup for ChatGPT, Gemini, coding agents and API keys
 examples/
   configs/                   ready-made [candidate] setups
   sample-digest.md           illustrative digest output (made-up companies)

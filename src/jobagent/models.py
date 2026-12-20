@@ -36,6 +36,9 @@ class Job:
     also_seen_on: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)  # eligibility notes, e.g. "no sponsorship"
     deadline: date | None = None
+    ai_fit: int | None = None  # 0-100 from `digest --ai`, if run
+    ai_why: str = ""
+    ai_gap: str = ""
 
     def to_dict(self, include_description: bool = False) -> dict[str, Any]:
         data = asdict(self)

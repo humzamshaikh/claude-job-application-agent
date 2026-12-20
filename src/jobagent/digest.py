@@ -151,6 +151,9 @@ def to_markdown(result: DigestResult, limit: int = 25) -> str:
         if job.flags:
             lines.append(f"   - Flags: {'; '.join(job.flags)}")
         lines.append(f"   - Why: {'; '.join(job.reasons)}")
+        if job.ai_fit is not None:
+            gap = f" Gap: {job.ai_gap}" if job.ai_gap else ""
+            lines.append(f"   - AI fit {job.ai_fit}/100: {job.ai_why}{gap}")
     if result.already_applied:
         skipped = "; ".join(f"{j.company} ({j.duplicate_reason})" for j in result.already_applied)
         lines += ["", f"Already applied (skipped): {skipped}"]

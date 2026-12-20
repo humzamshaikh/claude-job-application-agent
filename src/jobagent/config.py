@@ -124,6 +124,21 @@ class TrackerConfig:
 
 
 @dataclass
+class AIConfig:
+    """Optional AI model for ranking and tailoring. Any provider works; "none" keeps it offline."""
+
+    provider: str = "none"  # none | claude | openai | gemini | ollama
+    model: str = ""  # blank = the provider's default in jobagent.ai.providers.DEFAULT_MODELS
+    api_key_env: str = ""  # blank = the provider's usual variable, e.g. OPENAI_API_KEY
+    base_url: str = ""  # ollama (or an OpenAI-compatible server); blank = the default
+    rank_top: int = 15  # how many digest roles `digest --ai` re-ranks
+    max_output_tokens: int = 8000
+
+
+AI_PROVIDERS = ("none", "claude", "openai", "gemini", "ollama")
+
+
+@dataclass
 class Config:
     search: SearchConfig = field(default_factory=SearchConfig)
     timing: TimingConfig = field(default_factory=TimingConfig)
@@ -135,6 +150,7 @@ class Config:
     profile: ProfileConfig = field(default_factory=ProfileConfig)
     screen: ScreenConfig = field(default_factory=ScreenConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
+    ai: AIConfig = field(default_factory=AIConfig)
 
 
 def _build(cls: type, data: dict[str, Any] | None) -> Any:
@@ -169,7 +185,11 @@ def config_from_dict(raw: dict[str, Any]) -> Config:
     for entry in watchlist:
         if entry.ats not in {"greenhouse", "lever", "ashby"}:
             raise ValueError(f"Unsupported ATS {entry.ats!r} for {entry.company}")
+    ai = _build(AIConfig, raw.get("ai"))
+    if ai.provider not in AI_PROVIDERS:
+        raise ValueError(f"[ai] provider must be one of {', '.join(AI_PROVIDERS)}")
     return Config(
+        ai=ai,
         search=_build(SearchConfig, search_raw),
         timing=_build(TimingConfig, raw.get("timing")),
         sources=_build(SourcesConfig, sources_raw),

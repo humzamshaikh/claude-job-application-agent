@@ -80,3 +80,18 @@ path = "applications.csv"   # csv backend
 follow_up_after_days = 14
 second_nudge_after_days = 14
 ghost_after_days = 45
+
+[ai]
+# Optional. Lets `jobagent digest --ai` re-rank roles and `jobagent tailor` draft a tailored
+# resume and form answers with the AI you already pay for. Your key stays in an environment
+# variable; it is never written to this file.
+#   claude  pip install "jobagent[claude]"  key: ANTHROPIC_API_KEY (or `ant auth login`)
+#   openai  pip install "jobagent[openai]"  key: OPENAI_API_KEY
+#   gemini  pip install "jobagent[gemini]"  key: GEMINI_API_KEY
+#   ollama  free and local, no key: install Ollama, then `ollama pull <model>`
+provider = "none"          # none | claude | openai | gemini | ollama
+model = ""                 # blank = a sensible default for the provider
+api_key_env = ""           # blank = the provider's usual variable above
+base_url = ""              # ollama: blank = http://localhost:11434
+rank_top = 15              # how many digest roles the AI re-ranks
+max_output_tokens = 8000

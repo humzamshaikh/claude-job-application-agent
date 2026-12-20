@@ -1,27 +1,33 @@
 #!/usr/bin/env bash
 # Quick start: installs the skills and creates your private config files.
-# Usage: ./install.sh            (installs to ~/.claude/skills)
-#        ./install.sh --project  (installs to ./.claude/skills in the current directory)
+# Usage: ./install.sh              (installs the Claude skills to ~/.claude/skills)
+#        ./install.sh --project    (installs them to ./.claude/skills in the current directory)
+#        ./install.sh --no-claude  (no Claude Code: skip the skills; see docs/other-ai-tools.md)
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-if [[ "${1:-}" == "--project" ]]; then
-  SKILLS_DIR="$PWD/.claude/skills"
-else
-  SKILLS_DIR="$HOME/.claude/skills"
-fi
-
-echo "Installing skills to $SKILLS_DIR"
-mkdir -p "$SKILLS_DIR"
-for skill in job-digest job-application; do
-  if [[ -d "$SKILLS_DIR/$skill" ]]; then
-    echo "  $skill already exists; skipping (delete it first to reinstall)"
-  else
-    cp -R "$REPO_DIR/skills/$skill" "$SKILLS_DIR/$skill"
-    echo "  installed $skill"
-  fi
+SKILLS_DIR="$HOME/.claude/skills"
+CLAUDE=1
+for arg in "$@"; do
+  case "$arg" in
+    --project) SKILLS_DIR="$PWD/.claude/skills" ;;
+    --no-claude) CLAUDE=0 ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
 done
+
+if [[ $CLAUDE == 1 ]]; then
+  echo "Installing skills to $SKILLS_DIR"
+  mkdir -p "$SKILLS_DIR"
+  for skill in job-digest job-application; do
+    if [[ -d "$SKILLS_DIR/$skill" ]]; then
+      echo "  $skill already exists; skipping (delete it first to reinstall)"
+    else
+      cp -R "$REPO_DIR/skills/$skill" "$SKILLS_DIR/$skill"
+      echo "  installed $skill"
+    fi
+  done
+fi
 
 echo "Creating config files (existing ones are kept)"
 for name in background screen; do
@@ -53,7 +59,13 @@ if [[ ! -f "$REPO_DIR/applications.csv" ]]; then
   echo "Created applications.csv (CSV tracker; use it or point profile.md at Notion)"
 fi
 
-if [[ -d "$SKILLS_DIR/resume-tailoring" ]]; then
+if [[ $CLAUDE == 0 ]]; then
+  cat <<MSG
+
+Using ChatGPT, Gemini or another AI? Paste prompts/job-assistant.md into a Custom GPT or Gem,
+or set [ai] in config/jobagent.toml for 'jobagent tailor'. Steps: docs/other-ai-tools.md
+MSG
+elif [[ -d "$SKILLS_DIR/resume-tailoring" ]]; then
   echo "resume-tailoring skill found"
 else
   cat <<MSG
@@ -71,6 +83,6 @@ Then:
   2. Fill in config/background.md; adjust config/jobagent.toml (role types, watchlist,
      locations) and, optionally, config/screen.md
   3. Put your base resume (Markdown) in a folder and set its path in profile.md
-  4. Try it: jobagent digest --format md, or ask Claude Code to "run the job-digest skill"
+  4. Try it: jobagent digest --format md, or ask your AI to "run the job digest"
   5. Optional: schedule the digest for weekday mornings (see README)
 MSG

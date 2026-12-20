@@ -17,6 +17,7 @@
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">J</span>Job Application Agent</a>
       <ul class="nav-links">
         <li><a href="#how">How it works</a></li>
+        <li><a href="#any-ai">Any AI</a></li>
         <li><a href="#picker">Your setup</a></li>
         <li><a href="#setup">Install</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -29,7 +30,7 @@
     <section class="hero band">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="pill"><span class="dot" aria-hidden="true"></span>Free and open source, for students and recent grads</p>
+          <p class="pill"><span class="dot" aria-hidden="true"></span>Free and open source. Works with Claude, ChatGPT and Gemini.</p>
           <h1>Spend your time choosing jobs, not filling out forms.</h1>
           <p class="lede">
             Every morning it finds new internships and new-grad roles that fit you, ranks them, and explains why.
@@ -137,6 +138,74 @@
       </div>
     </section>
 
+    <section id="any-ai" class="band ai-band">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Works with your AI</p>
+          <h2>Use Claude, ChatGPT, Gemini or a free local model</h2>
+          <p class="section-lede">Finding roles, ranking them, tailoring your resume and drafting answers work with any of them. Filling in the form for you needs Claude Code for now. With the others, you paste the answers in yourself.</p>
+        </div>
+        <div class="ai-grid">
+          <article class="ai-card featured">
+            <p class="ai-badge">Everything, form filling included</p>
+            <h3>Claude Code</h3>
+            <ol>
+              <li>Run <code>./install.sh</code></li>
+              <li>Say "run the job-digest skill"</li>
+              <li>Reply "apply to 1 and 4"</li>
+            </ol>
+            <a href="#setup">Install guide</a>
+          </article>
+          <article class="ai-card">
+            <p class="ai-badge">Rank, tailor, answer</p>
+            <h3>ChatGPT</h3>
+            <ol>
+              <li>Create a Custom GPT or a Project</li>
+              <li>Paste <code>prompts/job-assistant.md</code> as its instructions</li>
+              <li>Add your background, profile and resume as files</li>
+            </ol>
+            <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/docs/other-ai-tools.md#chatgpt">ChatGPT setup</a>
+          </article>
+          <article class="ai-card">
+            <p class="ai-badge">Rank, tailor, answer</p>
+            <h3>Gemini</h3>
+            <ol>
+              <li>Open Gems, then New Gem</li>
+              <li>Paste the same instructions</li>
+              <li>Add the same three files</li>
+            </ol>
+            <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/docs/other-ai-tools.md#gemini">Gemini setup</a>
+          </article>
+          <article class="ai-card">
+            <p class="ai-badge">Rank, tailor, answer</p>
+            <h3>Codex, Cursor, Copilot</h3>
+            <ol>
+              <li>Open the repo in your agent</li>
+              <li>It reads <code>AGENTS.md</code></li>
+              <li>Ask it to run the job digest</li>
+            </ol>
+            <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/AGENTS.md">AGENTS.md</a>
+          </article>
+          <article class="ai-card">
+            <p class="ai-badge">Command line</p>
+            <h3>Your API key or Ollama</h3>
+            <ol>
+              <li>Pick OpenAI, Gemini, Claude or Ollama in your config</li>
+              <li>Run <code>jobagent tailor</code> on a posting</li>
+              <li>Get a resume PDF and answers to paste</li>
+            </ol>
+            <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/docs/other-ai-tools.md#jobagent-with-your-own-api-key">API and local setup</a>
+          </article>
+        </div>
+        <pre class="ai-snippet"><code>[ai]
+provider = "openai"   # or "gemini", "claude", "ollama" (free, runs on your computer)
+model = ""            # blank picks a sensible default
+
+$ jobagent tailor --resume resumes/base.md --job https://example.com/jobs/123 --company "Acme"
+Wrote output/acme/resume.md, resume.html (open it and Print > Save as PDF) and kit.md</code></pre>
+      </div>
+    </section>
+
     <section id="picker" class="band picker-band">
       <div class="wrap">
       <div class="section-head">
@@ -199,7 +268,7 @@
       <div class="section-head">
         <p class="kicker">Install</p>
         <h2>Up and running in about 15 minutes</h2>
-      <p class="section-lede">You need <a href="https://claude.com/claude-code">Claude Code</a>, Git and Python 3.11 or newer.</p>
+      <p class="section-lede">You need Git, Python 3.11 or newer and <a href="https://claude.com/claude-code">Claude Code</a>. Using another AI? Run <code>./install.sh --no-claude</code>, then follow <a href="#any-ai">its setup</a>.</p>
       </div>
       <ol class="install">
         <li>
@@ -273,7 +342,7 @@ cd claude-job-application-agent
         </details>
         <details>
           <summary>Do I need Claude Code?</summary>
-          <p>For resume tailoring and form filling, yes. The <code>jobagent</code> command line tool works without it for the digest, follow-ups and weekly summary.</p>
+          <p>No. Ranking, resume tailoring, form answers, follow-ups and the weekly summary work with ChatGPT, Gemini, Copilot or a free local model through Ollama (see <a href="#any-ai">Works with your AI</a>). Claude Code is the one that fills in the application form in your browser. With other tools, you paste the answers in yourself.</p>
         </details>
         <details>
           <summary>Which application sites does it handle?</summary>
@@ -281,7 +350,7 @@ cd claude-job-application-agent
         </details>
         <details>
           <summary>Does it cost anything?</summary>
-          <p>The project is free and open source (MIT). You need your own Claude plan to use Claude Code.</p>
+          <p>The project is free and open source (MIT). Use it with the AI plan you already have. With <code>jobagent</code> and an API key, a tailored resume usually costs a few cents, and a local model through Ollama is free.</p>
         </details>
         <details>
           <summary>When should I start applying?</summary>

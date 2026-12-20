@@ -36,11 +36,92 @@ def cmd_digest(args: argparse.Namespace) -> int:
         cfg.tracker.backend, cfg.tracker.path = "csv", args.tracker
     since = from_iso(args.since) if args.since else None
     result = run_digest(cfg, datetime.now(UTC), since=since, simplify_file=args.simplify_file)
+    if args.ai:
+        from jobagent.ai import AIError, get_provider
+        from jobagent.ai.rank import ai_rank
+
+        try:
+            result.jobs = ai_rank(
+                result.jobs,
+                _read_optional(args.background),
+                cfg.candidate,
+                get_provider(cfg.ai),
+                top=cfg.ai.rank_top,
+            )
+        except AIError as exc:
+            result.errors.append(f"AI ranking skipped: {exc}")
     if args.format == "json":
         json.dump(result.to_dict(), sys.stdout, indent=2)
         sys.stdout.write("\n")
     else:
         sys.stdout.write(to_markdown(result, limit=args.limit))
+    return 0
+
+
+def _read_optional(path: str | None) -> str:
+    if not path:
+        return ""
+    p = Path(path).expanduser()
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def cmd_tailor(args: argparse.Namespace) -> int:
+    from jobagent.ai import AIError, get_provider
+    from jobagent.ai.tailor import kit_markdown, read_posting, resume_html, slug, tailor
+
+    cfg = load_config(args.config)
+    questions = list(args.question or [])
+    if args.questions_file:
+        questions += [
+            q.strip(" -\t")
+            for q in Path(args.questions_file).read_text(encoding="utf-8").splitlines()
+            if q.strip()
+        ]
+    try:
+        provider = get_provider(cfg.ai)
+        posting = read_posting(args.job)
+        kit = tailor(
+            Path(args.resume).expanduser().read_text(encoding="utf-8"),
+            posting,
+            provider,
+            company=args.company,
+            role=args.role,
+            background=_read_optional(args.background),
+            questions=questions or None,
+        )
+    except AIError as exc:
+        print(f"Couldn't tailor: {exc}", file=sys.stderr)
+        return 1
+    out = Path(args.out or f"output/{slug(args.company or 'job')}")
+    out.mkdir(parents=True, exist_ok=True)
+    title = " - ".join(p for p in (args.company, args.role) if p) or "Resume"
+    (out / "resume.md").write_text(kit.resume + "\n", encoding="utf-8")
+    (out / "resume.html").write_text(resume_html(kit.resume, title), encoding="utf-8")
+    (out / "kit.md").write_text(
+        kit_markdown(kit, args.company, args.role, _read_optional(args.profile)), encoding="utf-8"
+    )
+    print(f"Wrote {out}/resume.md, resume.html (open it and Print > Save as PDF) and kit.md")
+    print(f"Model: {provider.name} {provider.model}")
+    if kit.needs_review:
+        print("Check before using: the resume has words or numbers your original didn't.")
+        if kit.check_terms:
+            print(f"  words from the posting: {', '.join(kit.check_terms)}")
+        if kit.check_numbers:
+            print(f"  new numbers: {', '.join(kit.check_numbers)}")
+    return 0
+
+
+def cmd_ai_check(args: argparse.Namespace) -> int:
+    from jobagent.ai import AIError, get_provider
+
+    cfg = load_config(args.config)
+    try:
+        provider = get_provider(cfg.ai)
+        reply = provider.complete("Reply with one word.", "Say ready.")
+    except AIError as exc:
+        print(f"Not working yet: {exc}", file=sys.stderr)
+        return 1
+    print(f"{provider.name} ({provider.model}) answered: {reply.strip()[:80]}")
     return 0
 
 
@@ -157,6 +238,8 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--simplify-file", help="local listings.json from a SimplifyJobs clone")
     d.add_argument("--format", choices=["json", "md"], default="json")
     d.add_argument("--limit", type=int, default=25, help="max roles in Markdown output")
+    d.add_argument("--ai", action="store_true", help="re-rank the top roles with your [ai] model")
+    d.add_argument("--background", default="config/background.md", help="used by --ai")
     d.set_defaults(func=cmd_digest)
 
     f = sub.add_parser("followups", help="list applications due for a follow-up")
@@ -194,6 +277,25 @@ def build_parser() -> argparse.ArgumentParser:
     ini.add_argument("--force", action="store_true", help="overwrite existing files")
     ini.add_argument("--template", default="config/jobagent.example.toml")
     ini.set_defaults(func=cmd_init)
+
+    t = sub.add_parser(
+        "tailor", help="tailor your resume to one posting and draft form answers (any AI)"
+    )
+    t.add_argument("--resume", required=True, help="your base resume in Markdown")
+    t.add_argument("--job", required=True, help="posting link, or a .txt file with its text")
+    t.add_argument("--company", default="")
+    t.add_argument("--role", default="")
+    t.add_argument("--question", action="append", help="a form question to answer (repeatable)")
+    t.add_argument("--questions-file", help="one form question per line")
+    t.add_argument("--background", default="config/background.md")
+    t.add_argument("--profile", default="config/profile.md", help="standing answers to include")
+    t.add_argument("--out", help="output folder (default output/<company>)")
+    t.set_defaults(func=cmd_tailor)
+
+    ai = sub.add_parser("ai", help="AI provider helpers")
+    aisub = ai.add_subparsers(dest="ai_command", required=True)
+    chk = aisub.add_parser("check", help="send a one-word test to your [ai] provider")
+    chk.set_defaults(func=cmd_ai_check)
 
     prof = sub.add_parser("profile", help="profile helpers")
     psub = prof.add_subparsers(dest="profile_command", required=True)

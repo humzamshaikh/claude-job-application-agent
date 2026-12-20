@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "jobagent"
 version = "0.1.0"
-description = "Deterministic helpers for the job-digest skill: fetch postings, filter, dedupe, score, and track applications."
+description = "Find, rank and track new-grad and internship postings, and tailor your resume with the AI you use (Claude, ChatGPT, Gemini or a local model)."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -14,6 +14,9 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
 sheets = ["gspread>=6"]
+claude = ["anthropic>=2.23"]
+openai = ["openai>=3.74"]
+gemini = ["google-genai>=3.12"]
 
 [project.scripts]
 jobagent = "jobagent.cli:main"
