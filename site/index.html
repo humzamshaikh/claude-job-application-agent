@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Job Application Agent: a guide for students and new grads</title>
+  <meta name="description" content="Find new internships and new-grad roles every morning, tailor your resume, and fill in applications with Claude, with your review before every submit.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main">
+      <a class="brand" href="#top">Job Application Agent</a>
+      <ul class="nav-links">
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#picker">Your setup</a></li>
+        <li><a href="#setup">Install</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a class="nav-cta" href="https://github.com/humzamshaikh/claude-job-application-agent">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">For college students and recent grads</p>
+      <h1>Spend your time choosing jobs, not filling out forms.</h1>
+      <p class="lede">
+        Every morning it finds new internships and new-grad roles that fit you, ranks them, and explains why.
+        You pick the ones you want. Claude tailors your resume and fills in the application, then
+        <strong>stops for your review before anything is submitted</strong>.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href="#picker">Build your setup</a>
+        <a class="button" href="#setup">Install guide</a>
+      </div>
+      <ul class="stats" aria-label="Highlights">
+        <li><span class="stat-num">6</span> candidate types, from interns to PhDs</li>
+        <li><span class="stat-num">8</span> role families, software to UX</li>
+        <li><span class="stat-num">You</span> approve every submit</li>
+      </ul>
+    </section>
+
+    <section class="wrap demo" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="visually-hidden">Demo</h2>
+      <figure class="demo-frame">
+        <img id="demo-gif" src="assets/demo.gif" alt="Demo: a morning digest, picking jobs by number, and an application filled in and paused for review">
+        <div class="demo-placeholder" id="demo-placeholder">
+          <p class="demo-title">Demo coming soon</p>
+          <p>A short recording of a real morning: the digest, replying "apply to 1 and 3", and a form paused on its review page.</p>
+        </div>
+        <figcaption>One real morning, start to finish.</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" class="wrap section">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>
+          <h3>1. A digest every weekday</h3>
+          <p>New postings from SimplifyJobs, YC, Hacker News and companies you follow, filtered to you, checked for visa and graduation-date fit, minus anything you've already applied to, and scored with reasons.</p>
+        </li>
+        <li>
+          <h3>2. You pick by number</h3>
+          <p>Reply "apply to 1, 3 and 4". Nothing is applied to unless you choose it.</p>
+        </li>
+        <li>
+          <h3>3. Tailored resume, filled form</h3>
+          <p>Your resume is reworded and reordered for each role, using only your real experience. The form is filled in your own browser from your saved answers.</p>
+        </li>
+        <li>
+          <h3>4. Your review, then submit</h3>
+          <p>It stops on the final page and tells you what's there. You say yes, it submits and logs it. CAPTCHAs, sign-ins, assessments and anything it can't answer truthfully always come back to you.</p>
+        </li>
+      </ol>
+      <div class="principles">
+        <div><h3>Human in the loop</h3><p>You choose every job and approve every submit by default.</p></div>
+        <div><h3>No fabrication</h3><p>It can't add skills, titles or results you don't have.</p></div>
+        <div><h3>Exact where it counts</h3><p>Dates, dedupe and scoring run as tested Python, not guesswork.</p></div>
+        <div><h3>Your data stays yours</h3><p>Your profile and tracker live on your computer and are never committed.</p></div>
+      </div>
+    </section>
+
+    <section id="picker" class="wrap section">
+      <h2>Build your setup</h2>
+      <p class="section-lede">Answer a few questions to get the <code>[candidate]</code> block for your <code>config/jobagent.toml</code>. Nothing you enter here leaves this page. <code>jobagent init</code> asks the same questions in your terminal.</p>
+
+      <form id="picker-form" class="picker" autocomplete="off">
+        <fieldset>
+          <legend>What are you looking for?</legend>
+          <div class="choice-grid" id="type-choices"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Which kinds of roles? <span class="hint">Pick any</span></legend>
+          <div class="chip-grid" id="family-choices"></div>
+        </fieldset>
+
+        <div class="row">
+          <label>Degree
+            <select id="degree"></select>
+          </label>
+          <label>Graduation month
+            <input id="graduation" type="month" value="2027-06">
+          </label>
+        </div>
+
+        <fieldset id="terms-field" hidden>
+          <legend>Internship terms <span class="hint">Pick any</span></legend>
+          <div class="chip-grid" id="term-choices"></div>
+        </fieldset>
+
+        <div class="row">
+          <label>Work authorization
+            <select id="auth"></select>
+          </label>
+          <label class="check">
+            <input id="sponsor" type="checkbox"> I'll need visa sponsorship now or later
+          </label>
+        </div>
+      </form>
+
+      <div class="picker-output">
+        <div class="output-head">
+          <h3>Your config</h3>
+          <button type="button" class="button small" id="copy-btn">Copy</button>
+        </div>
+        <pre><code id="toml-out"></code></pre>
+        <h3>What this does</h3>
+        <ul id="summary-out" class="summary"></ul>
+      </div>
+    </section>
+
+    <section id="setup" class="wrap section">
+      <h2>Install guide</h2>
+      <p class="section-lede">About 15 minutes. You need <a href="https://claude.com/claude-code">Claude Code</a>, Git and Python 3.11 or newer.</p>
+      <ol class="install">
+        <li>
+          <h3>Get the code and run the installer</h3>
+          <pre><code>git clone https://github.com/humzamshaikh/claude-job-application-agent.git
+cd claude-job-application-agent
+./install.sh</code></pre>
+          <p>This installs the two Claude skills and the <code>jobagent</code> command, and creates your private config files. It never overwrites files you already have.</p>
+        </li>
+        <li>
+          <h3>Add the resume-tailoring skill</h3>
+          <pre><code>git clone https://github.com/varunr89/resume-tailoring-skill.git ~/.claude/skills/resume-tailoring</code></pre>
+          <p>Written by Varun Ramesh (MIT license) and credited in the repo.</p>
+        </li>
+        <li>
+          <h3>Set up your profile</h3>
+          <pre><code>jobagent init --resume path/to/your_resume.md</code></pre>
+          <p>It pre-fills your contact info and education from your resume, then asks the rest one question at a time. Demographic questions are optional and default to "Decline to self-identify". At the end it asks what you're looking for, the same questions as <a href="#picker">the picker above</a>.</p>
+        </li>
+        <li>
+          <h3>Describe your background</h3>
+          <p>Fill in <code>config/background.md</code> with a short summary of your skills, experience and projects. The digest uses it to judge fit. Optionally, list industries you'd rather skip in <code>config/screen.md</code>.</p>
+        </li>
+        <li>
+          <h3>Try a digest</h3>
+          <pre><code>jobagent digest --format md</code></pre>
+          <p>Or open Claude Code in the repo and say "run the job-digest skill" for the full digest, which includes startups and outreach notes.</p>
+        </li>
+        <li>
+          <h3>Apply</h3>
+          <p>Give Claude access to your browser (for example <a href="https://claude.com/chrome">Claude in Chrome</a>) and reply with the numbers you want: "apply to 1 and 4". It pauses on each review page for your OK.</p>
+        </li>
+        <li>
+          <h3>Make it a habit (optional)</h3>
+          <p>Schedule the digest for weekday mornings and the weekly summary for Fridays. Track applications in the CSV file, a Google Sheet, or Notion.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="faq" class="wrap section">
+      <h2>FAQ</h2>
+      <div class="faq">
+        <details>
+          <summary>Does it apply to jobs automatically?</summary>
+          <p>No. You pick every job, and by default it stops on the final review page and waits for your yes. There is an auto-submit switch, but it's off unless you turn it on.</p>
+        </details>
+        <details>
+          <summary>Who is this for?</summary>
+          <p>Students looking for summer or off-season internships and co-ops, new grads with a bachelor's, master's or PhD, and people who graduated in the last couple of years. Role families cover software, data, ML/AI, product, quant, hardware, IT/security and UX.</p>
+        </details>
+        <details>
+          <summary>I'm an international student. Does it handle sponsorship?</summary>
+          <p>Yes. Set your work authorization (F-1 OPT, STEM OPT, CPT, H-1B and so on) and whether you'll need sponsorship. Postings that say they can't sponsor, or that require US citizenship or a clearance, are left out and listed with the reason. Postings that offer sponsorship or mention OPT are ranked higher. Most postings don't mention sponsorship at all, so those stay in for you to check.</p>
+        </details>
+        <details>
+          <summary>What's the "must return to school" check?</summary>
+          <p>Many internships require you to go back to school afterward. If you graduate before or during the internship term, it's flagged and ranked down, so you don't waste an application.</p>
+        </details>
+        <details>
+          <summary>Will it make things up on my resume?</summary>
+          <p>No. Tailoring can only reword, reorder and emphasize real experience. Written answers come from your actual background, and if a required question isn't covered, it asks you.</p>
+        </details>
+        <details>
+          <summary>Where does my data go?</summary>
+          <p>Your profile, background and tracker are files on your computer and are git-ignored, so they never end up on GitHub. When Claude fills a form, it reads what it needs from them to answer that form. The guide's picker runs entirely in your browser.</p>
+        </details>
+        <details>
+          <summary>Do I need Claude Code?</summary>
+          <p>For resume tailoring and form filling, yes. The <code>jobagent</code> command line tool works without it for the digest, follow-ups and weekly summary.</p>
+        </details>
+        <details>
+          <summary>Which application sites does it handle?</summary>
+          <p>Greenhouse, Lever, Ashby, Rippling, SmartRecruiters, JazzHR and Oracle forms have been filled with it, and the repo has <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/docs/portal-notes.md">notes on each</a>. Sites that need an account, like Workday, hand off to you for sign-in.</p>
+        </details>
+        <details>
+          <summary>Does it cost anything?</summary>
+          <p>The project is free and open source (MIT). You need your own Claude plan to use Claude Code.</p>
+        </details>
+        <details>
+          <summary>When should I start applying?</summary>
+          <p>It depends on what you're after. Big-company summer internships often open the summer and fall before, startups closer to the date, and new-grad roles in the fall of your final year. See the <a href="https://github.com/humzamshaikh/claude-job-application-agent/blob/main/docs/recruiting-calendar.md">recruiting calendar</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Open source under the MIT license. Built with Claude Code by Humza Shaikh. Resume tailoring by <a href="https://github.com/varunr89/resume-tailoring-skill">resume-tailoring-skill</a>.</p>
+      <p><a href="https://github.com/humzamshaikh/claude-job-application-agent">View on GitHub</a> · <a href="https://github.com/humzamshaikh/claude-job-application-agent/issues/new/choose">Report an issue</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/picker.js"></script>
+</body>
+</html>

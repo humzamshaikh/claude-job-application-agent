@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml)
 
+**📖 Guide site: [humzamshaikh.github.io/claude-job-application-agent](https://humzamshaikh.github.io/claude-job-application-agent/)**: setup walkthrough, a profile picker that builds your config, and an FAQ.
+
 An AI agent workflow, built as [Claude Code](https://claude.com/claude-code) skills, that finds newly posted internships, new-grad and early-career roles every morning (software, data, ML, product, quant, hardware and more), ranks them against my background, and then handles the tedious parts of applying: tailoring the resume, filling in the form, and logging the result. **A human picks every job and reviews every application before it is submitted.**
 
 I designed this workflow with Claude Code while applying to new-grad roles. It has two halves: **Claude skills** (instructions, rules and guardrails the agent follows using a browser, a shell and a tracker) for the parts that need judgment, and **`jobagent`, a small tested Python package** for the parts that need to be exact: fetching postings, date windows, deduplication, scoring, and tracking.
@@ -112,7 +114,7 @@ Excluded: Lucky Dice Co (excluded: gambling)
 Sources not read: Moved Co (lever:movedco): https://api.lever.co/v0/postings/movedco?mode=json: HTTP Error 404: Not Found
 ```
 
-**Quality:** 80 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
+**Quality:** 83 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
 
 ```bash
 pip install -e ".[dev]"
@@ -182,6 +184,7 @@ examples/
   sample-digest.md           illustrative digest output (made-up companies)
   applications.example.csv   empty CSV tracker
 install.sh                   quick-start installer
+site/                        GitHub Pages guide (static HTML/CSS/JS, deployed by Actions)
 CONTRIBUTING.md              how to add sources, portal notes and fixes
 .github/                     CI workflow, issue and pull request templates
 THIRD_PARTY.md               credits for the resume-tailoring skill
