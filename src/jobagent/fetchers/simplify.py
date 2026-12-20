@@ -32,6 +32,11 @@ def parse_simplify(listings: list[dict[str, Any]], categories: list[str]) -> lis
                 posted_at=from_epoch(item.get("date_posted")),
                 remote=looks_remote(*locations),
                 category=category,
+                degrees=list(item.get("degrees") or []),
+                terms=[t for t in item.get("terms") or [] if t and t != "N/A"],
+                sponsorship=""
+                if item.get("sponsorship") in (None, "Other")
+                else item["sponsorship"],
             )
         )
     return jobs
@@ -39,13 +44,15 @@ def parse_simplify(listings: list[dict[str, Any]], categories: list[str]) -> lis
 
 def fetch_simplify(
     categories: list[str],
-    url: str,
-    local_file: str | Path | None = None,
+    url: str | list[str],
+    local_file: str | Path | list[str | Path] | None = None,
     fetch: GetJson = get_json,
 ) -> list[Job]:
-    """Read listings from a local clone (preferred, faster) or from the raw URL."""
+    """Read listings from local clones (preferred, faster) or from the raw URLs."""
     if local_file:
-        listings = json.loads(Path(local_file).read_text(encoding="utf-8"))
+        files = local_file if isinstance(local_file, list) else [local_file]
+        listings = [x for f in files for x in json.loads(Path(f).read_text(encoding="utf-8"))]
     else:
-        listings = fetch(url)
+        urls = url if isinstance(url, list) else [url]
+        listings = [x for u in urls for x in fetch(u)]
     return parse_simplify(listings, categories)

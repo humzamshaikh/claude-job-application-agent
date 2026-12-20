@@ -18,6 +18,8 @@ class SearchConfig:
     title_keywords: list[str] = field(
         default_factory=lambda: ["software", "engineer", "developer", "swe"]
     )
+    # At least one of these must also appear (e.g. "intern" for internship searches).
+    require_title_keywords: list[str] = field(default_factory=list)
     exclude_title_keywords: list[str] = field(
         default_factory=lambda: ["senior", "sr.", "staff", "principal", "lead", "manager"]
     )
@@ -39,9 +41,34 @@ class TimingConfig:
 
 @dataclass
 class SourcesConfig:
-    simplify_new_grad: bool = True
+    simplify_new_grad: bool = True  # read the SimplifyJobs list(s) for your candidate type
     simplify_listings_url: str = DEFAULT_SIMPLIFY_URL
+    simplify_urls: list[str] = field(default_factory=list)  # set by [candidate]; overrides above
     hn_who_is_hiring: bool = True
+
+
+WORK_AUTHORIZATION = (
+    "us-citizen",
+    "permanent-resident",
+    "f1-opt",
+    "f1-stem-opt",
+    "f1-cpt",
+    "h1b",
+    "other",
+)
+
+
+@dataclass
+class CandidateConfig:
+    """Who is searching. Expands into [search] defaults (see presets.py)."""
+
+    type: str = "new-grad"  # internship | co-op | new-grad | masters | phd | recent-grad
+    role_families: list[str] = field(default_factory=lambda: ["software"])
+    degree: str = ""  # Bachelor's | Master's | PhD | Associate's | MBA (default from type)
+    graduation: str = ""  # YYYY-MM, expected or actual
+    terms: list[str] = field(default_factory=list)  # internships, e.g. ["Summer 2027"]
+    needs_sponsorship: bool = False  # now or in the future (H-1B etc.)
+    work_authorization: str = "us-citizen"
 
 
 @dataclass
@@ -101,6 +128,7 @@ class Config:
     search: SearchConfig = field(default_factory=SearchConfig)
     timing: TimingConfig = field(default_factory=TimingConfig)
     sources: SourcesConfig = field(default_factory=SourcesConfig)
+    candidate: CandidateConfig = field(default_factory=CandidateConfig)
     skill: SkillConfig = field(default_factory=SkillConfig)
     watchlist: list[WatchlistEntry] = field(default_factory=list)
     locations: LocationConfig = field(default_factory=LocationConfig)
@@ -119,18 +147,37 @@ def _build(cls: type, data: dict[str, Any] | None) -> Any:
 
 
 def config_from_dict(raw: dict[str, Any]) -> Config:
+    from jobagent.presets import CANDIDATE_PRESETS, expand
+
+    candidate = _build(CandidateConfig, raw.get("candidate"))
+    if candidate.work_authorization not in WORK_AUTHORIZATION:
+        raise ValueError(f"work_authorization must be one of {', '.join(WORK_AUTHORIZATION)}")
+    search_raw = dict(raw.get("search") or {})
+    sources_raw = dict(raw.get("sources") or {})
+    profile_raw = dict(raw.get("profile") or {})
+    if "candidate" in raw:
+        expanded = expand(candidate.type, candidate.role_families)
+        search_raw = {**expanded.values, **search_raw}  # explicit [search] keys win
+        sources_raw.setdefault("simplify_urls", expanded.simplify_urls)
+        preset = CANDIDATE_PRESETS[candidate.type]
+        candidate.degree = candidate.degree or preset.default_degree
+        if candidate.graduation and "graduation_years" not in profile_raw:
+            year = int(candidate.graduation[:4])
+            back = preset.graduated_lookback_years
+            profile_raw["graduation_years"] = list(range(year - back, year + 1))
     watchlist = [_build(WatchlistEntry, entry) for entry in raw.get("watchlist", [])]
     for entry in watchlist:
         if entry.ats not in {"greenhouse", "lever", "ashby"}:
             raise ValueError(f"Unsupported ATS {entry.ats!r} for {entry.company}")
     return Config(
-        search=_build(SearchConfig, raw.get("search")),
+        search=_build(SearchConfig, search_raw),
         timing=_build(TimingConfig, raw.get("timing")),
-        sources=_build(SourcesConfig, raw.get("sources")),
+        sources=_build(SourcesConfig, sources_raw),
+        candidate=candidate,
         skill=_build(SkillConfig, raw.get("skill")),
         watchlist=watchlist,
         locations=_build(LocationConfig, raw.get("locations")),
-        profile=_build(ProfileConfig, raw.get("profile")),
+        profile=_build(ProfileConfig, profile_raw),
         screen=_build(ScreenConfig, raw.get("screen")),
         tracker=_build(TrackerConfig, raw.get("tracker")),
     )

@@ -278,3 +278,141 @@ def learned_answers(path: str | Path) -> dict[str, str]:
         return {}
     found = re.findall(r"^- Q: (.*?) \| A: (.*)$", path.read_text(encoding="utf-8"), re.M)
     return dict(found)
+
+
+# ------------------------------------------------------------------ search setup (jobagent.toml)
+
+
+def ask_many(
+    prompt: str,
+    choices: list[tuple[str, str]],
+    default: list[str],
+    input_fn: Callable[[str], str],
+    print_fn: Callable[[str], None],
+) -> list[str]:
+    """Pick several options by number, e.g. '1,3'. ``choices`` is (value, label) pairs."""
+    print_fn(f"\n{prompt}:")
+    for i, (value, label) in enumerate(choices, 1):
+        marker = " (default)" if value in default else ""
+        print_fn(f"  {i}. {label}{marker}")
+    while True:
+        raw = input_fn("Choose numbers separated by commas, or press Enter for the default: ")
+        if not raw.strip():
+            return default
+        picks = [p.strip() for p in raw.split(",") if p.strip()]
+        if picks and all(p.isdigit() and 1 <= int(p) <= len(choices) for p in picks):
+            return list(dict.fromkeys(choices[int(p) - 1][0] for p in picks))
+        print_fn("  Please enter numbers from the list, like 1,3.")
+
+
+def run_search_interview(
+    input_fn: Callable[[str], str] | None = None,
+    print_fn: Callable[[str], None] | None = None,
+    prefill: dict[str, str] | None = None,
+) -> dict[str, object]:
+    """Questions for the [candidate] block of jobagent.toml."""
+    from jobagent.config import WORK_AUTHORIZATION
+    from jobagent.presets import CANDIDATE_PRESETS, ROLE_FAMILIES
+
+    input_fn = input_fn or input
+    print_fn = print_fn or print
+    prefill = prefill or {}
+    print_fn("\nNow, what you're looking for.")
+    types = list(CANDIDATE_PRESETS)
+    type_q = Question("type", "What are you looking for", "Search", "new-grad", types)
+    print_fn("  " + "; ".join(f"{p.name} = {p.label}" for p in CANDIDATE_PRESETS.values()))
+    kind = ask(type_q, "new-grad", input_fn, print_fn)
+    preset = CANDIDATE_PRESETS[kind]
+    families = ask_many(
+        "Which kinds of roles",
+        [(f.name, f.label) for f in ROLE_FAMILIES.values()],
+        ["software"],
+        input_fn,
+        print_fn,
+    )
+    degree_q = Question("degree", "Degree", "Search", preset.default_degree,
+                        ["Associate's", "Bachelor's", "Master's", "PhD", "MBA"])  # fmt: skip
+    degree = ask(degree_q, preset.default_degree, input_fn, print_fn)
+    grad_default = _graduation_to_yyyymm(prefill.get("graduation", ""))
+    graduation = ask(
+        Question("graduation", "Graduation month, expected or actual (YYYY-MM)", "Search"),
+        grad_default,
+        input_fn,
+        print_fn,
+    )
+    terms: list[str] = []
+    if preset.is_internship:
+        raw_terms = ask(
+            Question("terms", "Internship terms, comma-separated (e.g. Summer 2027)", "Search"),
+            "",
+            input_fn,
+            print_fn,
+        )
+        terms = [t.strip() for t in raw_terms.split(",") if t.strip()]
+    auth = ask(
+        Question("work_authorization", "Work authorization", "Search", "us-citizen",
+                 list(WORK_AUTHORIZATION)),
+        prefill.get("work_authorization", "us-citizen"),
+        input_fn,
+        print_fn,
+    )  # fmt: skip
+    sponsor_default = "Yes" if auth.startswith("f1") or auth == "h1b" else "No"
+    sponsor = ask(
+        Question("needs_sponsorship", "Will you need visa sponsorship now or later?", "Search",
+                 sponsor_default, ["Yes", "No"]),
+        prefill.get("sponsorship", sponsor_default),
+        input_fn,
+        print_fn,
+    )  # fmt: skip
+    return {
+        "type": kind,
+        "role_families": families,
+        "degree": degree,
+        "graduation": graduation,
+        "terms": terms,
+        "needs_sponsorship": sponsor == "Yes",
+        "work_authorization": auth,
+    }
+
+
+_MONTH_ABBR = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+_MONTH_NUM = {m: i for i, m in enumerate(_MONTH_ABBR, 1)}
+
+
+def _graduation_to_yyyymm(text: str) -> str:
+    m = re.search(r"([A-Za-z]{3})[a-z]*\.?\s+(20\d\d)", text or "")
+    if m and m.group(1).lower() in _MONTH_NUM:
+        return f"{m.group(2)}-{_MONTH_NUM[m.group(1).lower()]:02d}"
+    return ""
+
+
+def _toml_value(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, list):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def render_candidate_block(answers: dict[str, object]) -> str:
+    lines = ["[candidate]"]
+    for key in ("type", "role_families", "degree", "graduation", "terms", "needs_sponsorship",
+                "work_authorization"):  # fmt: skip
+        lines.append(f"{key} = {_toml_value(answers[key])}")
+    return "\n".join(lines) + "\n"
+
+
+def write_search_config(answers: dict[str, object], template: Path, out: Path) -> None:
+    """Write jobagent.toml: the template with its [candidate] block replaced."""
+    block = render_candidate_block(answers)
+    if template.exists():
+        text = template.read_text(encoding="utf-8")
+        pattern = re.compile(r"^\[candidate\]\n(?:(?!^\[).*\n)*", re.M)
+        if pattern.search(text):
+            # keep any comment lines that sat between [candidate] and the next table
+            text = pattern.sub(block + "\n", text, count=1)
+        else:
+            text = block + "\n" + text
+    else:
+        text = block
+    out.write_text(text, encoding="utf-8")

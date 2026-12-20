@@ -45,6 +45,7 @@ Use the user's own browser, where they are already signed in.
 - Upload the tailored PDF.
 - Short written questions ("Why this company?"): brief, honest answers from the user's real background, under 100 words unless the form asks for more.
 - **New questions:** if a required question isn't covered by `profile.md`, collect it for the user (see "Stop and ask"). Once they answer, save it with `jobagent profile learn --question "..." --answer "..."` (or add a `- Q: … | A: …` line under `## Learned answers` by hand) so they're never asked twice. Check `## Learned answers` before asking.
+- **Work authorization and sponsorship:** answer exactly from `profile.md` (for example "Will you now or in the future require sponsorship?"). Never soften or guess these answers. If the posting says it can't sponsor and the user needs sponsorship, stop and tell them instead of applying.
 - Voluntary demographic questions: use the user's answers in `profile.md`, or "Decline to self-identify" if none are given.
 
 See `docs/portal-notes.md` for how specific applicant tracking systems behave.

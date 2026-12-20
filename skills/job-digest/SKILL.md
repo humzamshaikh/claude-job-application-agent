@@ -1,6 +1,6 @@
 ---
 name: job-digest
-description: Build a daily, ranked digest of newly posted roles (entry-level software engineering by default, configurable) from SimplifyJobs, startup boards, Hacker News and company Greenhouse/Lever/Ashby feeds, screened against your values and scored against your background. Read-only research; never applies to anything.
+description: Build a daily, ranked digest of newly posted internships, co-ops, new-grad (BS/MS/PhD) and early-career roles across software, data, ML, product, quant, hardware, IT/security and UX, from SimplifyJobs, startup boards, Hacker News and company Greenhouse/Lever/Ashby feeds. Screens for values, visa/sponsorship and return-to-school rules, and scores fit. Read-only; never applies to anything.
 ---
 
 # Job digest
@@ -41,11 +41,24 @@ Then do only what the CLI can't:
 
 Without the CLI, follow Steps 1–3 by hand.
 
-## Step 1: New-grad postings (SimplifyJobs)
+## Step 1: SimplifyJobs lists
 
-- Clone `https://github.com/SimplifyJobs/New-Grad-Positions` with `--depth 1`. Prefer the structured `.github/scripts/listings.json` (company, title, locations, url, date posted, active, category). Fall back to the "Software Engineering New Grad Roles" table in `README.md`. If cloning fails, use web fetch.
-- Keep matching roles posted in the last 24 hours (use the listing's category field to match role types). On Mondays, cover everything since Friday morning. Keep only active roles.
+- Pick the list for the `[candidate] type`: `New-Grad-Positions` for new-grad, masters, phd and recent-grad; the current `Summer20XX-Internships` repo for internship and co-op (its `listings.json` covers off-season terms too, in the `terms` field).
+- Clone it (e.g. `https://github.com/SimplifyJobs/New-Grad-Positions`) with `--depth 1`. Prefer the structured `.github/scripts/listings.json` (company, title, locations, url, date posted, active, category). Fall back to the "Software Engineering New Grad Roles" table in `README.md`. If cloning fails, use web fetch.
+- Keep matching roles posted in the last 24 hours (use the listing's `category` for role families, `terms` for internship terms, and `degrees` to check the candidate's degree level). On Mondays, cover everything since Friday morning. Keep only active roles.
 - **Filter in code, not by eye.** If posting dates can't be determined, say so instead of guessing.
+
+## Eligibility checks (every source)
+
+The CLI does these; without it, apply them by hand:
+
+- **Visa / sponsorship:** if `needs_sponsorship` is true, drop postings that say they can't sponsor; if the candidate isn't a US citizen, drop postings that require citizenship, ITAR/export-control eligibility or a clearance. List dropped roles with the reason. Rank up postings that offer sponsorship or mention OPT/STEM OPT/CPT. Most postings say nothing; keep those.
+- **Return to school:** for internships and co-ops, flag postings that require returning to school afterward. If the candidate graduates before or during that term, rank it down and say so; this is a common reason an internship is a non-starter for a final-year student.
+- **Terms and graduation:** drop internships for terms the candidate didn't list; rank down internships that start after the candidate graduates.
+- **Degree level:** if a posting lists degrees and the candidate's isn't among them (for example PhD-only), rank it down. Rank MS/PhD candidates up for postings that name their degree.
+- **Deadlines:** read "apply by" / "applications close" dates. Drop passed deadlines and show upcoming ones.
+
+See `docs/recruiting-calendar.md` for typical timing by candidate type.
 
 ## Duplicate guard (every source)
 

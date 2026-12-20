@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from jobagent import filters
+from jobagent import eligibility, filters
 from jobagent.config import Config
 from jobagent.fetchers import fetch_hn_who_is_hiring, fetch_simplify, fetch_watchlist
 from jobagent.http import FetchError, GetJson, get_json
@@ -48,7 +48,7 @@ def collect(
         try:
             jobs += fetch_simplify(
                 cfg.search.simplify_categories,
-                cfg.sources.simplify_listings_url,
+                cfg.sources.simplify_urls or cfg.sources.simplify_listings_url,
                 local_file=simplify_file,
                 fetch=fetch,
             )
@@ -67,9 +67,14 @@ def collect(
 
 
 def process(
-    jobs: list[Job], cfg: Config, since: datetime, tracker_rows: list[dict[str, str]]
+    jobs: list[Job],
+    cfg: Config,
+    since: datetime,
+    tracker_rows: list[dict[str, str]],
+    today: date | None = None,
 ) -> DigestResult:
     """Pure function over already-fetched jobs (easy to test)."""
+    today = today or since.date()
     result = DigestResult(since=since)
     result.counts["fetched"] = len(jobs)
 
@@ -77,7 +82,12 @@ def process(
     result.counts["in_window"] = len(recent)
 
     # HN posts are free text, so their keyword match already happened in the fetcher.
-    roles = [j for j in recent if j.source == "hn" or filters.matches_role(j, cfg.search)]
+    roles = [
+        j
+        for j in recent
+        if (j.source == "hn" or filters.matches_role(j, cfg.search))
+        and eligibility.term_matches(j, cfg.candidate.terms)
+    ]
     result.counts["role_match"] = len(roles)
 
     unique = filters.dedupe(roles, applied_index(tracker_rows))
@@ -91,7 +101,10 @@ def process(
     for job in unique:
         filters.apply_screen(job, cfg.screen)
         filters.location_tier(job, cfg.locations)
-        score_job(job, cfg.profile)
+        blocker = eligibility.check(job, cfg.candidate, today)
+        if blocker and not job.screen.startswith("excluded"):
+            job.screen = f"excluded: {blocker}"
+        score_job(job, cfg.profile, cfg.candidate, today)
         (result.excluded if job.screen.startswith("excluded") else result.jobs).append(job)
 
     result.jobs.sort(key=lambda j: (-j.score, j.company.lower()))
@@ -109,7 +122,7 @@ def run_digest(
 ) -> DigestResult:
     since = since or filters.since_last_run(now, cfg.timing.timezone, cfg.timing.run_hour)
     jobs, errors = collect(cfg, since, simplify_file=simplify_file, fetch=fetch)
-    result = process(jobs, cfg, since, open_tracker(cfg.tracker).rows())
+    result = process(jobs, cfg, since, open_tracker(cfg.tracker).rows(), today=now.date())
     result.errors = errors
     return result
 
@@ -135,6 +148,8 @@ def to_markdown(result: DigestResult, limit: int = 25) -> str:
             lines.append(f"   - Screen: {job.screen}")
         if job.already_applied:
             lines.append("   - Already in tracker (possible repost)")
+        if job.flags:
+            lines.append(f"   - Flags: {'; '.join(job.flags)}")
         lines.append(f"   - Why: {'; '.join(job.reasons)}")
     if result.already_applied:
         skipped = "; ".join(f"{j.company} ({j.duplicate_reason})" for j in result.already_applied)

@@ -2,9 +2,26 @@
 
 [![CI](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/humzamshaikh/claude-job-application-agent/actions/workflows/ci.yml)
 
-An AI agent workflow, built as [Claude Code](https://claude.com/claude-code) skills, that finds newly posted jobs every morning (entry-level software engineering by default, configurable), ranks them against my background, and then handles the tedious parts of applying: tailoring the resume, filling in the form, and logging the result. **A human picks every job and reviews every application before it is submitted.**
+An AI agent workflow, built as [Claude Code](https://claude.com/claude-code) skills, that finds newly posted internships, new-grad and early-career roles every morning (software, data, ML, product, quant, hardware and more), ranks them against my background, and then handles the tedious parts of applying: tailoring the resume, filling in the form, and logging the result. **A human picks every job and reviews every application before it is submitted.**
 
 I designed this workflow with Claude Code while applying to new-grad roles. It has two halves: **Claude skills** (instructions, rules and guardrails the agent follows using a browser, a shell and a tracker) for the parts that need judgment, and **`jobagent`, a small tested Python package** for the parts that need to be exact: fetching postings, date windows, deduplication, scoring, and tracking.
+
+## Who it's for
+
+College students and recent grads, across the roles they usually go for:
+
+| Candidate type (`[candidate] type`) | What changes |
+|---|---|
+| `internship` / `co-op` | Reads the SimplifyJobs internship list, requires intern/co-op titles, filters by term (Summer 2027, Fall 2026…), and flags "must return to school" clauses that conflict with your graduation date |
+| `new-grad` | New-grad list, skips intern and senior titles, up to 1 year of experience |
+| `masters` / `phd` | Up to 2 years, ranks up postings that name your degree, ranks down ones that exclude it |
+| `recent-grad` | Graduated in the last two years: up to 2 years of experience, past grad years count as a fit |
+
+Role families (pick any): **software**, **data** (science, analytics, data engineering), **ml_ai**, **product** (PM, APM, TPM), **quant**, **hardware** (embedded, firmware, FPGA), **it_security**, **ux**.
+
+**International students:** set `needs_sponsorship` and `work_authorization` (F-1 OPT/STEM OPT/CPT, H-1B, permanent resident…). Postings that can't sponsor or require citizenship or a clearance are excluded with the reason; postings that offer sponsorship or mention OPT get a boost.
+
+`jobagent init` asks all of this one question at a time. See [`examples/configs/`](examples/configs) for ready-made setups (summer data intern, MS international ML, recent-grad PM, hardware co-op, PhD research) and [`docs/recruiting-calendar.md`](docs/recruiting-calendar.md) for when each kind of role usually opens.
 
 ## How it works
 
@@ -70,8 +87,8 @@ A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the
 
 | Command | What it does |
 |---|---|
-| `jobagent init --resume resume.md` | Guided profile setup. Pre-fills contact and education from your resume, asks the rest one question at a time, and defaults demographic questions to "Decline to self-identify". |
-| `jobagent digest --format json\|md` | Fetches SimplifyJobs, Greenhouse/Lever/Ashby boards and HN; applies the date window, role filter, dedupe, duplicate guard, keyword screen and location tiers; returns roles with a 0–100 score and the reasons behind it. |
+| `jobagent init --resume resume.md` | Guided setup. Pre-fills contact and education from your resume, asks the rest one question at a time (demographics default to "Decline to self-identify"), then asks what you're looking for (candidate type, role families, degree, terms, visa status) and writes both `profile.md` and `jobagent.toml`. |
+| `jobagent digest --format json\|md` | Fetches SimplifyJobs, Greenhouse/Lever/Ashby boards and HN; applies the date window, role filter, dedupe, duplicate guard, keyword screen and location tiers; returns roles with a 0–100 score and the reasons behind it. Also checks visa/sponsorship wording, return-to-school clauses, internship terms, degree level and deadlines. |
 | `jobagent followups` | Applications due for a follow-up (14 days with no reply), a second nudge, or closing out. |
 | `jobagent weekly` | Weekly summary: sent vs. last week, replies by status, reply rate by source. |
 | `jobagent log …` / `jobagent followed-up <company>` | Write to the tracker (CSV or Google Sheet). |
@@ -95,7 +112,7 @@ Excluded: Lucky Dice Co (excluded: gambling)
 Sources not read: Moved Co (lever:movedco): https://api.lever.co/v0/postings/movedco?mode=json: HTTP Error 404: Not Found
 ```
 
-**Quality:** 49 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
+**Quality:** 80 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
 
 ```bash
 pip install -e ".[dev]"
@@ -147,7 +164,7 @@ To use Notion instead, create a database with those same fields, connect the Not
 ## Repository layout
 
 ```
-src/jobagent/                Python package (fetchers, filters, scoring, tracker, weekly, profile, CLI)
+src/jobagent/                Python package (presets, fetchers, filters, eligibility, scoring, tracker, weekly, profile, CLI)
 tests/                       pytest suite + saved sample API responses
 skills/
   job-digest/SKILL.md        daily research + ranking
@@ -159,7 +176,9 @@ config/
   jobagent.example.toml      role types, sources, watchlist, scoring, tracker (template)
 docs/
   portal-notes.md            how common ATS portals behave under automation
+  recruiting-calendar.md     typical timing by candidate type; visa notes
 examples/
+  configs/                   ready-made [candidate] setups
   sample-digest.md           illustrative digest output (made-up companies)
   applications.example.csv   empty CSV tracker
 install.sh                   quick-start installer

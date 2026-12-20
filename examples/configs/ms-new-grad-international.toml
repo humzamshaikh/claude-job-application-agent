@@ -1,0 +1,10 @@
+# A master's student on an F-1 visa graduating in May 2027, looking for ML or software roles.
+# Roles that say they can't sponsor, or require US citizenship or a clearance, are excluded;
+# roles that offer sponsorship or mention OPT/STEM OPT get a boost.
+[candidate]
+type = "masters"
+role_families = ["ml_ai", "software"]
+degree = "Master's"
+graduation = "2027-05"
+needs_sponsorship = true
+work_authorization = "f1-opt"

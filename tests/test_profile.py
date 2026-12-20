@@ -76,11 +76,41 @@ def test_learn_answer_creates_file(tmp_path: Path):
 def test_cli_init_and_learn(tmp_path: Path, monkeypatch, capsys):
     out = tmp_path / "profile.md"
     monkeypatch.setattr("builtins.input", lambda _p: "")
-    assert main(["init", "--resume", str(FIXTURES / "sample_resume.md"), "--output", str(out)]) == 0
+    toml = tmp_path / "jobagent.toml"
+    template = Path(__file__).parent.parent / "config" / "jobagent.example.toml"
+    args = ["--config", str(toml), "init", "--resume", str(FIXTURES / "sample_resume.md"),
+            "--output", str(out), "--template", str(template)]  # fmt: skip
+    assert main(args) == 0
+    from jobagent.config import load_config
+
+    loaded = load_config(toml)  # a valid config, with the resume's graduation date
+    assert loaded.candidate.type == "new-grad" and loaded.candidate.graduation == "2027-06"
+    assert loaded.watchlist  # rest of the template kept
     text = out.read_text()
     assert "jordan.example@example.com" in text and "University of Example" in text
-    assert main(["init", "--output", str(out)]) == 1  # refuses to overwrite
+    assert main(["--config", str(toml), "init", "--output", str(out)]) == 1  # no overwrite
     assert main(["profile", "learn", "--question", "Q?", "--answer", "A", "--file", str(out)]) == 0
     assert learned_answers(out) == {"Q?": "A"}
     assert main(["profile", "import-resume", str(FIXTURES / "sample_resume.md")]) == 0
     assert '"graduation": "June 2027"' in capsys.readouterr().out
+
+
+def test_search_interview_internship_international():
+    from jobagent.profile import render_candidate_block, run_search_interview
+
+    replies = iter([
+        "1",            # internship
+        "2,3",          # data, ml_ai
+        "",             # degree default (Bachelor's)
+        "2028-05",      # graduation
+        "Summer 2027",  # terms
+        "3",            # f1-opt
+        "",             # sponsorship default -> Yes for F-1
+    ])  # fmt: skip
+    answers = run_search_interview(input_fn=lambda _p: next(replies), print_fn=lambda _m: None)
+    assert answers["type"] == "internship"
+    assert answers["role_families"] == ["data", "ml_ai"]
+    assert answers["terms"] == ["Summer 2027"]
+    assert answers["work_authorization"] == "f1-opt" and answers["needs_sponsorship"] is True
+    block = render_candidate_block(answers)
+    assert 'role_families = ["data", "ml_ai"]' in block and "needs_sponsorship = true" in block

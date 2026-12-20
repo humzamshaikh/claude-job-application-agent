@@ -82,3 +82,27 @@ def test_cli_followups_and_log(tmp_path, capsys):
         main(["--config", str(config), "followups", "--today", "2026-12-21", "--format", "md"]) == 0
     )
     assert "Contoso" not in capsys.readouterr().out.split("followed up.")[-1]
+
+
+def test_international_candidate_excludes_no_sponsorship_roles(cfg):
+    from datetime import UTC, datetime
+
+    from jobagent.config import CandidateConfig
+    from jobagent.digest import process
+    from jobagent.models import Job
+
+    cfg.candidate = CandidateConfig(type="masters", degree="Master's", needs_sponsorship=True,
+                                    work_authorization="f1-opt")  # fmt: skip
+    posted = datetime(2026, 12, 20, tzinfo=UTC)
+    jobs = [
+        Job("t", "Acme", "Software Engineer", "u1", ["Remote"], posted, remote=True,
+            description="We are unable to sponsor visas."),
+        Job("t", "Beta", "Software Engineer", "u2", ["Remote"], posted, remote=True,
+            description="H-1B sponsorship available."),
+    ]  # fmt: skip
+    result = process(jobs, cfg, NOW.replace(day=18), [], today=NOW.date())
+    assert [(j.company, j.screen) for j in result.excluded] == [
+        ("Acme", "excluded: visa: no sponsorship")
+    ]
+    assert [j.company for j in result.jobs] == ["Beta"]
+    assert "+10 offers visa sponsorship" in result.jobs[0].reasons

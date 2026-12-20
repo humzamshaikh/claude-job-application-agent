@@ -1,0 +1,10 @@
+# A sophomore looking for a Summer 2027 data science or ML internship.
+# Copy the [candidate] block into config/jobagent.toml (or run `jobagent init`).
+[candidate]
+type = "internship"
+role_families = ["data", "ml_ai"]
+degree = "Bachelor's"
+graduation = "2029-05"
+terms = ["Summer 2027"]
+needs_sponsorship = false
+work_authorization = "us-citizen"

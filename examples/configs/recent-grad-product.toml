@@ -1,0 +1,12 @@
+# Graduated in 2025, now looking for an APM / product analyst / program manager role.
+# recent-grad allows up to 2 years of experience and counts 2023-2025 as matching grad years.
+[candidate]
+type = "recent-grad"
+role_families = ["product"]
+degree = "Bachelor's"
+graduation = "2025-05"
+needs_sponsorship = false
+work_authorization = "us-citizen"
+
+[search]
+max_years_experience = 2

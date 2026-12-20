@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
-from jobagent.config import ProfileConfig
+from jobagent.config import CandidateConfig, ProfileConfig
 from jobagent.filters import _word_in, required_years
 from jobagent.models import Job
 
@@ -26,6 +27,11 @@ GRAD_YEAR = re.compile(
     re.I,
 )
 
+BLOCKING_DATE_FLAGS = {
+    "requires returning to school, but you graduate by then",
+    "term starts after your graduation",
+}
+
 TIER_POINTS = {1: 20, 2: 10, 3: 0, 4: -30}
 TIER_LABEL = {
     1: "first-choice location",
@@ -41,7 +47,35 @@ def _mentions(term: str, text: str) -> bool:
     return _word_in(term, text)
 
 
-def score_job(job: Job, profile: ProfileConfig) -> int:
+def _eligibility_points(
+    job: Job, candidate: CandidateConfig, today: date | None
+) -> list[tuple[int, str]]:
+    out: list[tuple[int, str]] = []
+    for flag in job.flags:
+        if flag in BLOCKING_DATE_FLAGS:
+            out.append((-30, flag))
+        elif flag.startswith("lists degrees"):
+            out.append((-25, f"{flag} (yours: {candidate.degree})"))
+        elif flag == "offers sponsorship" and candidate.needs_sponsorship:
+            out.append((10, "offers visa sponsorship"))
+        elif flag == "mentions OPT/CPT" and candidate.work_authorization.startswith("f1"):
+            out.append((5, "mentions OPT/CPT"))
+        elif flag in {"requires returning to school (check your dates)", "no sponsorship"}:
+            out.append((0, flag))
+    if job.degrees and candidate.degree in {"Master's", "PhD"} and candidate.degree in job.degrees:
+        out.append((5, f"open to {candidate.degree} grads"))
+    if job.deadline and today:
+        days = (job.deadline - today).days
+        out.append((0, f"deadline {job.deadline:%b %d} (in {days} days)"))
+    return out
+
+
+def score_job(
+    job: Job,
+    profile: ProfileConfig,
+    candidate: CandidateConfig | None = None,
+    today: date | None = None,
+) -> int:
     """Score 0-100 and fill ``job.reasons``."""
     text = f"{job.title} {job.description}".lower()
     skills = {s.lower() for s in profile.skills}
@@ -81,6 +115,11 @@ def score_job(job: Job, profile: ProfileConfig) -> int:
     if CLEARANCE.search(text):
         score -= 20
         reasons.append("-20 requires a security clearance")
+
+    if candidate is not None:
+        for pts, why in _eligibility_points(job, candidate, today):
+            score += pts
+            reasons.append(f"{pts:+d} {why}")
 
     if job.screen.startswith("gray"):
         reasons.append(f"+0 screen note ({job.screen[6:]})")

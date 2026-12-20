@@ -13,7 +13,14 @@ from jobagent import __version__
 from jobagent.config import load_config
 from jobagent.digest import run_digest, to_markdown
 from jobagent.fetchers._util import from_iso
-from jobagent.profile import learn_answer, parse_resume, render_profile, run_interview
+from jobagent.profile import (
+    learn_answer,
+    parse_resume,
+    render_profile,
+    run_interview,
+    run_search_interview,
+    write_search_config,
+)
 from jobagent.tracker import find_follow_ups, mark_followed_up, open_tracker
 from jobagent.weekly import to_markdown as weekly_markdown
 from jobagent.weekly import weekly_summary
@@ -111,6 +118,17 @@ def cmd_init(args: argparse.Namespace) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_profile(answers), encoding="utf-8")
     print(f"\nSaved {out}. It's git-ignored, so it stays on your computer.")
+
+    search_out = Path(args.config)
+    if search_out.exists() and not args.force:
+        print(f"{search_out} already exists; leaving it as is (use --force to rewrite it).")
+        return 0
+    search = run_search_interview(
+        prefill={**prefill, "sponsorship": answers.get("sponsorship", "")}
+    )
+    search_out.parent.mkdir(parents=True, exist_ok=True)
+    write_search_config(search, Path(args.template), search_out)
+    print(f"Saved {search_out}. Edit it any time to change role types, sources or locations.")
     return 0
 
 
@@ -173,7 +191,8 @@ def build_parser() -> argparse.ArgumentParser:
     ini = sub.add_parser("init", help="guided profile setup (writes config/profile.md)")
     ini.add_argument("--resume", help="Markdown or text resume to pre-fill contact and education")
     ini.add_argument("--output", default="config/profile.md")
-    ini.add_argument("--force", action="store_true", help="overwrite an existing profile")
+    ini.add_argument("--force", action="store_true", help="overwrite existing files")
+    ini.add_argument("--template", default="config/jobagent.example.toml")
     ini.set_defaults(func=cmd_init)
 
     prof = sub.add_parser("profile", help="profile helpers")

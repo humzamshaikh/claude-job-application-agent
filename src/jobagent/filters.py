@@ -48,9 +48,20 @@ def required_years(text: str) -> int | None:
     return min(found) if found else None
 
 
+def _keyword_in(keyword: str, text: str) -> bool:
+    """Short keywords ("ml", "ai", "ux", "sre") must be whole words; longer ones may be stems."""
+    keyword = keyword.lower()
+    return _word_in(keyword, text) if len(keyword) <= 3 else keyword in text
+
+
 def matches_role(job: Job, search: SearchConfig) -> bool:
     title = job.title.lower()
-    if search.title_keywords and not any(k.lower() in title for k in search.title_keywords):
+    if search.title_keywords and not any(_keyword_in(k, title) for k in search.title_keywords):
+        return False
+    # Whole words here, so "intern" doesn't match "internal" or "international".
+    if search.require_title_keywords and not any(
+        _word_in(k.lower(), title) for k in search.require_title_keywords
+    ):
         return False
     if any(_word_in(k.lower(), title) for k in search.exclude_title_keywords):
         return False

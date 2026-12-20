@@ -1,17 +1,28 @@
 # jobagent settings (copy to config/jobagent.toml; install.sh does this; it's git-ignored)
 # Used by the `jobagent` CLI and read by the job-digest skill.
 
+# Who you are and what you're looking for. `jobagent init` fills this in.
+# The type and role families expand into sensible [search] defaults (see src/jobagent/presets.py).
+[candidate]
+# internship | co-op | new-grad | masters | phd | recent-grad
+type = "new-grad"
+# software | data | ml_ai | product | quant | hardware | it_security | ux  (pick any)
+role_families = ["software"]
+degree = "Bachelor's"          # Bachelor's | Master's | PhD | Associate's | MBA
+graduation = "2027-06"         # YYYY-MM, expected or actual
+terms = []                     # internships only, e.g. ["Summer 2027"] or ["Fall 2026", "Spring 2027"]
+needs_sponsorship = false      # now or in the future (H-1B etc.)
+# us-citizen | permanent-resident | f1-opt | f1-stem-opt | f1-cpt | h1b | other
+work_authorization = "us-citizen"
+
+# Optional overrides. Anything you set here wins over the [candidate] defaults.
 [search]
-# A title must contain one of these to count (case-insensitive).
-title_keywords = ["software", "engineer", "developer", "swe"]
-# Titles containing any of these whole words are skipped.
-exclude_title_keywords = ["senior", "sr.", "staff", "principal", "lead", "manager", "director"]
-# Postings asking for more years than this are skipped.
-max_years_experience = 1
-# SimplifyJobs categories to keep. Others: "AI/ML/Data", "Product", "Quant", "Hardware".
-simplify_categories = ["Software", "Software Engineering"]
-# Hacker News posts must mention one of these.
-hn_keywords = ["new grad", "new-grad", "entry level", "entry-level", "junior", "early career"]
+# title_keywords = ["software", "developer"]      # a title must contain one of these
+# require_title_keywords = ["intern"]             # ...and one of these (whole words)
+# exclude_title_keywords = ["senior", "staff"]    # skip titles with any of these
+# max_years_experience = 1
+# simplify_categories = ["Software"]              # AI/ML/Data, Product, Quant, Hardware...
+# hn_keywords = ["new grad", "junior"]
 
 [timing]
 timezone = "America/Los_Angeles"
@@ -43,7 +54,7 @@ tier2 = ["New York", "NY", "Seattle", "WA"]
 outside_country = ["Canada", "United Kingdom", "UK", "London", "India", "Germany", "Toronto"]
 
 [profile]
-graduation_years = [2027]
+# graduation_years = [2027]   # derived from [candidate] graduation unless set
 skills = ["python", "javascript", "typescript", "java", "sql", "react", "node.js", "aws"]
 
 [screen]

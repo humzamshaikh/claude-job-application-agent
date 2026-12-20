@@ -1,0 +1,9 @@
+# An engineering student looking for a Fall 2026 or Spring 2027 hardware / embedded co-op.
+[candidate]
+type = "co-op"
+role_families = ["hardware"]
+degree = "Bachelor's"
+graduation = "2028-12"
+terms = ["Fall 2026", "Spring 2027"]
+needs_sponsorship = false
+work_authorization = "permanent-resident"
