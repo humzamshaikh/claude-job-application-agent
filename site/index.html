@@ -88,12 +88,11 @@
         <h2 id="demo-title" class="visually-hidden">Demo</h2>
         <figure class="demo-frame">
           <div class="frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-          <img id="demo-gif" src="assets/demo.gif" alt="Demo: a morning digest, picking jobs by number, and an application filled in and paused for review">
-          <div class="demo-placeholder" id="demo-placeholder">
-            <p class="demo-title">Demo coming soon</p>
-            <p>A short recording of a real morning: the digest, replying "apply to 1 and 3", and a form paused on its review page.</p>
-          </div>
-          <figcaption>One real morning, start to finish.</figcaption>
+          <video id="demo-video" poster="assets/demo-poster.jpg" width="1920" height="1080" muted loop playsinline controls preload="metadata" aria-describedby="demo-caption">
+            <source src="assets/demo.mp4" type="video/mp4">
+            <a href="assets/demo.mp4">Watch the demo (MP4)</a>
+          </video>
+          <figcaption id="demo-caption">From morning digest to submitted application in 25 seconds: pick jobs by number, get a tailored resume and a filled form, then approve the submit. No sound. Sample person and companies, for illustration.</figcaption>
         </figure>
       </div>
     </section>

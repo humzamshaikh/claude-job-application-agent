@@ -43,7 +43,6 @@ def test_picker_output_is_a_valid_config():
 
 def test_site_links_and_assets():
     html = (SITE / "index.html").read_text()
-    for asset in re.findall(r'(?:href|src)="(assets/[^"]+)"', html):
-        if asset != "assets/demo.gif":  # added after the demo is recorded
-            assert (SITE / asset).exists(), asset
+    for asset in re.findall(r'(?:href|src|poster)="(assets/[^"]+)"', html):
+        assert (SITE / asset).exists(), asset
     assert "innerHTML" not in (SITE / "assets" / "picker.js").read_text()

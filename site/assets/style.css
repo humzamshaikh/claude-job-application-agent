@@ -160,16 +160,7 @@ h3 { font-size: 1.08rem; line-height: 1.3; margin: 0 0 6px; font-weight: 600; }
 .demo { padding-top: clamp(40px, 6vw, 80px); padding-bottom: 0; }
 .demo-frame { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .frame-bar { display: flex; gap: 7px; padding: 12px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
-.demo-frame img { display: none; width: 100%; height: auto; }
-.demo-placeholder {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  aspect-ratio: 16 / 6; padding: 24px; color: var(--muted);
-  background:
-    radial-gradient(circle at 50% 50%, var(--accent-soft), transparent 60%),
-    radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 18px 18px;
-}
-.demo-placeholder p { max-width: 46ch; margin: 4px 0; }
-.demo-title { font-family: var(--display); font-weight: 800; color: var(--ink); font-size: 1.8rem !important; }
+.demo-frame video { display: block; width: 100%; height: auto; }
 .demo-frame figcaption { padding: 12px 18px; font-size: .9rem; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* how it works */

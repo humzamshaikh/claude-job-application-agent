@@ -178,14 +178,20 @@
     sel.addRange(range);
   }
 
-  // Demo slot: show the GIF once it exists, otherwise the placeholder.
-  var gif = document.getElementById("demo-gif");
-  var placeholder = document.getElementById("demo-placeholder");
-  function showGif() { gif.style.display = "block"; placeholder.style.display = "none"; }
-  function showPlaceholder() { gif.style.display = "none"; placeholder.style.display = "flex"; }
-  gif.addEventListener("load", showGif);
-  gif.addEventListener("error", showPlaceholder);
-  if (gif.complete) { if (gif.naturalWidth) showGif(); else showPlaceholder(); }
+  // Demo video: play while it's on screen, unless the visitor prefers reduced motion or paused it.
+  var video = document.getElementById("demo-video");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (video && !reduceMotion && "IntersectionObserver" in window) {
+    var autoPaused = true;
+    new IntersectionObserver(function (entries) {
+      if (entries[entries.length - 1].isIntersecting) {
+        if (autoPaused) { autoPaused = false; video.play().catch(function () {}); }
+      } else if (!video.paused) {
+        autoPaused = true;
+        video.pause();
+      }
+    }, { threshold: 0.4 }).observe(video);
+  }
 
   render();
 })();
