@@ -51,7 +51,7 @@ Role families (pick any): **software**, **data** (science, analytics, data engin
 
 Runs as a scheduled task on weekday mornings. It:
 
-- Pulls new postings from the [SimplifyJobs New-Grad list](https://github.com/SimplifyJobs/New-Grad-Positions) (cloned and filtered **in code** by posted date, not eyeballed), Y Combinator's job board, the Hacker News "Who is hiring?" thread (via the Algolia API), Wellfound, and a **watchlist of companies** checked directly through their public Greenhouse, Lever and Ashby job-board APIs.
+- Pulls new postings from the [SimplifyJobs New-Grad list](https://github.com/SimplifyJobs/New-Grad-Positions) (cloned and filtered **in code** by posted date, not eyeballed), Y Combinator's job board, the Hacker News "Who is hiring?" thread (via the Algolia API), Wellfound, and a **watchlist of companies** checked directly through their public Greenhouse, Lever, Ashby and Workday job-board APIs.
 - Searches for the role types and seniority levels you configure in `config/jobagent.toml` (for example backend + data engineering internships), not just new-grad SWE.
 - **Duplicate guard:** skips anything already in your tracker, including reposts under a new link (same company and role after normalizing titles like "Software Engineer I, New Grad 2027").
 - Optionally adds part-time student roles from the SimplifyJobs off-season internship list.
@@ -77,6 +77,16 @@ When a form asks something new, the answer is saved to the profile so it's only 
 
 Anything that needs a human (CAPTCHAs, account sign-ups, verification codes, assessments, fees, e-signatures, or a required question it can't answer truthfully) gets collected and asked about together, while the agent moves on to the next job.
 
+### 3. Company watch ([`skills/company-watch`](skills/company-watch/SKILL.md))
+
+Name a company ("watch Stripe for me", or paste any job link from it) and the agent finds its Greenhouse, Lever, Ashby or **Workday** board. Every weekday it checks those boards and tells you only about **new** roles that fit your settings: graduation date, return-to-school rules, visa wording, roles you've already applied to. It remembers what it has already shown you, and if a board can't be read, it says so instead of staying quiet. Boards on systems it can't read (iCIMS, Oracle, a company's own site) go on a "check by hand" list that each run reminds you about.
+
+```bash
+jobagent watch add "Ramp"                        # by name (Greenhouse, Ashby, Lever)
+jobagent watch add "https://acme.wd5.myworkdayjobs.com/Careers/job/..."   # by link (Workday too)
+jobagent watch run                               # new roles that fit, since the last run
+```
+
 ### Design choices
 
 - **Human in the loop by default.** Job choice and final submit are always the human's. "Auto submit" exists as a switch, but review-first is the default.
@@ -99,6 +109,7 @@ A dependency-free Python 3.11+ package ([`src/jobagent`](src/jobagent)) that the
 | `jobagent profile learn --question … --answer …` | Save an answer to a new form question so it's never asked again. |
 | `jobagent digest --ai` | Re-ranks the top roles with your own AI (OpenAI, Gemini, Claude or local Ollama) and adds a fit score, a reason and the biggest gap. |
 | `jobagent tailor --resume … --job <link>` | Tailors your resume to one posting and drafts form answers with your AI. Writes `resume.md`, a print-to-PDF `resume.html` and `kit.md`, and flags any skill or number that wasn't in your original resume. |
+| `jobagent watch add <company or job link>` / `watch run` / `watch list` | Company watch: finds a company's Greenhouse, Lever, Ashby or Workday board, then reports only new roles that fit you on each run and names any board it couldn't read. |
 | `jobagent ai check` | One-word test that your `[ai]` provider, key and model work. |
 
 Example `digest --format md` output, generated from the test fixtures (made-up companies):
@@ -119,7 +130,7 @@ Excluded: Lucky Dice Co (excluded: gambling)
 Sources not read: Moved Co (lever:movedco): https://api.lever.co/v0/postings/movedco?mode=json: HTTP Error 404: Not Found
 ```
 
-**Quality:** 97 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
+**Quality:** 106 pytest tests run against saved sample API responses (no live network), plus ruff linting and formatting, checked in CI on Python 3.11–3.13.
 
 ```bash
 pip install -e ".[dev]"
@@ -195,6 +206,7 @@ tests/                       pytest suite + saved sample API responses
 skills/
   job-digest/SKILL.md        daily research + ranking
   job-application/SKILL.md   tailor, fill, pause, log
+  company-watch/SKILL.md     weekday check of named companies' boards; new roles only
 config/
   profile.example.md         standing answers for forms (template)
   background.example.md      resume summary for fit scoring (template)

@@ -9,6 +9,7 @@ Claude Code gets the whole workflow, including filling in forms in your browser.
 | Tailored resume | Yes | Yes | Yes (`tailor`) |
 | Form answers | Filled in for you | Copy and paste | Copy and paste (`kit.md`) |
 | Fills the application form | Yes, pauses for your review | ChatGPT agent mode can try. Review every field. | No |
+| Watch named companies for new roles | Yes, on a weekday schedule | Paste `jobagent watch run` output | Yes (`watch add`, `watch run`; no AI needed) |
 | Follow-ups and weekly summary | Yes | Paste your tracker | Yes (`followups`, `weekly`) |
 
 The rules are the same everywhere: **you pick every job, nothing is submitted without you, and nothing is added to your resume that you don't have.**

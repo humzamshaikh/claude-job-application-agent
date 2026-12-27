@@ -19,7 +19,7 @@ done
 if [[ $CLAUDE == 1 ]]; then
   echo "Installing skills to $SKILLS_DIR"
   mkdir -p "$SKILLS_DIR"
-  for skill in job-digest job-application; do
+  for skill in job-digest job-application company-watch; do
     if [[ -d "$SKILLS_DIR/$skill" ]]; then
       echo "  $skill already exists; skipping (delete it first to reinstall)"
     else

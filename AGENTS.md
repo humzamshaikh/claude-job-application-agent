@@ -4,6 +4,7 @@ This repo is a job-search assistant for students and recent grads. If the user a
 
 - [`skills/job-digest/SKILL.md`](skills/job-digest/SKILL.md): build a ranked digest of new postings. Read-only.
 - [`skills/job-application/SKILL.md`](skills/job-application/SKILL.md): tailor the resume, fill the form, pause for review, log it.
+- [`skills/company-watch/SKILL.md`](skills/company-watch/SKILL.md): watch companies the user names and report only their new roles that fit.
 
 They were written for Claude Code, but nothing in them is Claude-specific except tool names. Use your own equivalents for shell, web fetch and browser. Where a step needs a capability you don't have, such as driving the user's browser, do the rest and hand that step to the user. For example, give them the tailored resume and copy-paste answers for the form.
 
@@ -21,6 +22,7 @@ They were written for Claude Code, but nothing in them is Claude-specific except
 pip install -e ".[dev]"          # add [openai], [gemini] or [claude] for AI features
 jobagent digest --format md      # rule-based digest; add --ai to re-rank with [ai] in jobagent.toml
 jobagent tailor --resume resumes/base.md --job <link or .txt> --company "Acme"
+jobagent watch add "Company"     # or a job link; then: jobagent watch run
 jobagent followups --format md
 pytest && ruff check . && ruff format --check .
 ```

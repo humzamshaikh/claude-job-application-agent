@@ -39,13 +39,18 @@ wellfound = true
 part_time_roles = false
 follow_ups = true
 
-# Company job boards, checked through their public APIs.
-# Find the token in the careers URL: boards.greenhouse.io/<token>, jobs.lever.co/<token>,
-# jobs.ashbyhq.com/<token>.
-[[watchlist]]
-company = "Example Co"
-ats = "greenhouse"    # greenhouse | lever | ashby
-token = "exampleco"
+# Company job boards, checked through their public APIs by `digest` and `watch run`.
+# Easiest: `jobagent watch add "Company"` or `jobagent watch add <any job link>` finds the
+# board and adds a block like the one below. By hand, take the token from the careers URL:
+#   greenhouse  boards.greenhouse.io/<token>
+#   lever       jobs.lever.co/<token>
+#   ashby       jobs.ashbyhq.com/<token>
+#   workday     <company>.wd5.myworkdayjobs.com/<Site>  (token = "host/Site")
+#
+# [[watchlist]]
+# company = "Example Co"
+# ats = "greenhouse"    # greenhouse | lever | ashby | workday
+# token = "exampleco"
 
 [locations]
 # Matched against each posting's locations. Two- or three-letter entries match whole words.
@@ -95,3 +100,11 @@ api_key_env = ""           # blank = the provider's usual variable above
 base_url = ""              # ollama: blank = http://localhost:11434
 rank_top = 15              # how many digest roles the AI re-ranks
 max_output_tokens = 8000
+
+[watch]
+# `jobagent watch run` remembers every posting it has shown you here, so each run
+# reports only new roles. Delete the file to start over.
+seen_file = "config/watch-seen.json"
+# Boards jobagent can't read (iCIMS, Oracle, a company's own site). Each run lists them as
+# a reminder, and the company-watch skill checks them with a browser if it has one.
+manual = []   # e.g. ["Acme | https://careers.acme.com/jobs"]

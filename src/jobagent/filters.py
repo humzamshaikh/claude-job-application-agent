@@ -54,6 +54,11 @@ def _keyword_in(keyword: str, text: str) -> bool:
     return _word_in(keyword, text) if len(keyword) <= 3 else keyword in text
 
 
+def title_matches(title: str, search: SearchConfig) -> bool:
+    """The title part of matches_role, for deciding which postings are worth reading in full."""
+    return matches_role(Job(source="", company="", title=title, url=""), search)
+
+
 def matches_role(job: Job, search: SearchConfig) -> bool:
     title = job.title.lower()
     if search.title_keywords and not any(_keyword_in(k, title) for k in search.title_keywords):

@@ -83,8 +83,9 @@ For each company in the `[[watchlist]]` of `jobagent.toml`, read its public job-
 | Greenhouse | `https://boards-api.greenhouse.io/v1/boards/<token>/jobs?content=true` | `title`, `location.name`, `absolute_url`, `updated_at`, `content` (HTML description) |
 | Lever | `https://api.lever.co/v0/postings/<token>?mode=json` | `text` (title), `categories.location`, `categories.commitment`, `hostedUrl`, `createdAt` (ms epoch), `descriptionPlain` |
 | Ashby | `https://api.ashbyhq.com/posting-api/job-board/<token>` | `jobs[].title`, `location`, `isRemote`, `employmentType`, `jobUrl`, `publishedAt`, `descriptionPlain` |
+| Workday | POST `https://<host>/wday/cxs/<tenant>/<site>/jobs` with `{"appliedFacets":{},"limit":20,"offset":0}`, then GET `https://<host>/wday/cxs/<tenant>/<site><externalPath>` per job | list: `title`, `externalPath`, `locationsText`, `postedOn`; detail `jobPostingInfo`: `jobDescription` (HTML), `location`, `additionalLocations`, `startDate` (posting date), `externalUrl` |
 
-- Fetch with code (curl or a short script), and filter by role filter and date window **in code**. Greenhouse only exposes `updated_at`, so treat a job as new if it was updated in the window and wasn't in the last run's digest; say "updated" rather than "posted" for these.
+- Fetch with code (curl or a short script), and filter by role filter and date window **in code**. For Workday the token is `<host>/<site>` and the tenant is the host's first label; read detail pages only for titles that pass the role filter. Greenhouse only exposes `updated_at`, so treat a job as new if it was updated in the window and wasn't in the last run's digest; say "updated" rather than "posted" for these.
 - If a token returns 404, say so in one line (the company may have moved ATS) and continue.
 - Put matches under a **"Watchlist"** section of the digest (see Step 4).
 

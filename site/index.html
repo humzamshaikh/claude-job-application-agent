@@ -108,7 +108,7 @@
           <li>
             <p class="step-tag">Every weekday</p>
             <h3>A digest that fits you</h3>
-            <p>New postings from SimplifyJobs, YC, Hacker News and companies you follow, filtered to you, checked for visa and graduation-date fit, minus anything you've already applied to, and scored with reasons.</p>
+            <p>New postings from SimplifyJobs, YC, Hacker News and the companies you tell it to watch (Greenhouse, Lever, Ashby and Workday boards), filtered to you, checked for visa and graduation-date fit, minus anything you've already applied to, and scored with reasons.</p>
           </li>
           <li class="you-step">
             <p class="step-tag">You</p>
@@ -316,6 +316,10 @@ cd claude-job-application-agent
         <h2>Questions people ask</h2>
       </div>
       <div class="faq">
+        <details>
+          <summary>Can it watch specific companies for me?</summary>
+          <p>Yes. Say "watch Stripe for me", or run <code>jobagent watch add "Stripe"</code>. It finds the company's Greenhouse, Lever, Ashby or Workday board (for Workday, paste any job link from the company). Every weekday it tells you only about new roles there that fit you. If a board can't be read, it tells you instead of going quiet.</p>
+        </details>
         <details>
           <summary>Does it apply to jobs automatically?</summary>
           <p>No. You pick every job, and by default it stops on the final review page and waits for your yes. There is an auto-submit switch, but it's off unless you turn it on.</p>

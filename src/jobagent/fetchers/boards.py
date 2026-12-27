@@ -1,4 +1,4 @@
-"""Company job boards: Greenhouse, Lever and Ashby public posting APIs."""
+"""Company job boards: Greenhouse, Lever, Ashby and Workday public posting APIs."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ from collections.abc import Callable
 
 from jobagent.config import WatchlistEntry
 from jobagent.fetchers._util import from_epoch, from_iso, looks_remote, strip_html
-from jobagent.http import FetchError, GetJson, get_json
+from jobagent.fetchers.workday import fetch_workday
+from jobagent.http import FetchError, GetJson, PostJson, get_json, post_json
 from jobagent.models import Job
 
 GREENHOUSE_URL = "https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true"
@@ -92,18 +93,36 @@ FETCHERS: dict[str, Callable[..., list[Job]]] = {
     "greenhouse": fetch_greenhouse,
     "lever": fetch_lever,
     "ashby": fetch_ashby,
+    "workday": fetch_workday,
 }
+ATS = tuple(FETCHERS)
+
+
+def fetch_board(
+    entry: WatchlistEntry,
+    fetch: GetJson = get_json,
+    post: PostJson = post_json,
+    want: Callable[[str], bool] | None = None,
+) -> list[Job]:
+    if entry.ats == "workday":
+        return fetch_workday(entry.company, entry.token, fetch=fetch, post=post, want=want)
+    return FETCHERS[entry.ats](entry.company, entry.token, fetch=fetch)
 
 
 def fetch_watchlist(
-    entries: list[WatchlistEntry], fetch: GetJson = get_json
+    entries: list[WatchlistEntry],
+    fetch: GetJson = get_json,
+    post: PostJson = post_json,
+    want: Callable[[str], bool] | None = None,
 ) -> tuple[list[Job], list[str]]:
-    """Fetch every watchlist board. Returns (jobs, errors); one bad board never stops the run."""
+    """Fetch every watchlist board. Returns (jobs, errors); one bad board never stops the run.
+
+    `want` (a title test) limits which Workday postings get their full description read."""
     jobs: list[Job] = []
     errors: list[str] = []
     for entry in entries:
         try:
-            jobs.extend(FETCHERS[entry.ats](entry.company, entry.token, fetch=fetch))
-        except (FetchError, KeyError, TypeError, AttributeError) as exc:
+            jobs.extend(fetch_board(entry, fetch=fetch, post=post, want=want))
+        except (FetchError, KeyError, TypeError, AttributeError, ValueError) as exc:
             errors.append(f"{entry.company} ({entry.ats}:{entry.token}): {exc}")
     return jobs, errors

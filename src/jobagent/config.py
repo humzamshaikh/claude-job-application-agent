@@ -139,6 +139,16 @@ AI_PROVIDERS = ("none", "claude", "openai", "gemini", "ollama")
 
 
 @dataclass
+class WatchConfig:
+    """`jobagent watch`: remembers which postings it has already shown you."""
+
+    seen_file: str = "config/watch-seen.json"  # git-ignored
+    # Boards jobagent can't read (iCIMS, Oracle, custom sites): "Company | careers URL".
+    # Each run lists them so they're checked by hand or by the skill's browser.
+    manual: list[str] = field(default_factory=list)
+
+
+@dataclass
 class Config:
     search: SearchConfig = field(default_factory=SearchConfig)
     timing: TimingConfig = field(default_factory=TimingConfig)
@@ -151,6 +161,7 @@ class Config:
     screen: ScreenConfig = field(default_factory=ScreenConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
     ai: AIConfig = field(default_factory=AIConfig)
+    watch: WatchConfig = field(default_factory=WatchConfig)
 
 
 def _build(cls: type, data: dict[str, Any] | None) -> Any:
@@ -183,13 +194,14 @@ def config_from_dict(raw: dict[str, Any]) -> Config:
             profile_raw["graduation_years"] = list(range(year - back, year + 1))
     watchlist = [_build(WatchlistEntry, entry) for entry in raw.get("watchlist", [])]
     for entry in watchlist:
-        if entry.ats not in {"greenhouse", "lever", "ashby"}:
+        if entry.ats not in {"greenhouse", "lever", "ashby", "workday"}:
             raise ValueError(f"Unsupported ATS {entry.ats!r} for {entry.company}")
     ai = _build(AIConfig, raw.get("ai"))
     if ai.provider not in AI_PROVIDERS:
         raise ValueError(f"[ai] provider must be one of {', '.join(AI_PROVIDERS)}")
     return Config(
         ai=ai,
+        watch=_build(WatchConfig, raw.get("watch")),
         search=_build(SearchConfig, search_raw),
         timing=_build(TimingConfig, raw.get("timing")),
         sources=_build(SourcesConfig, sources_raw),

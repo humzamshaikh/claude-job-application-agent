@@ -10,7 +10,7 @@ from typing import Any
 from jobagent import eligibility, filters
 from jobagent.config import Config
 from jobagent.fetchers import fetch_hn_who_is_hiring, fetch_simplify, fetch_watchlist
-from jobagent.http import FetchError, GetJson, get_json
+from jobagent.http import FetchError, GetJson, PostJson, get_json, post_json
 from jobagent.models import Job
 from jobagent.scoring import score_job
 from jobagent.tracker import applied_index, open_tracker
@@ -41,6 +41,7 @@ def collect(
     since: datetime,
     simplify_file: str | Path | None = None,
     fetch: GetJson = get_json,
+    post: PostJson = post_json,
 ) -> tuple[list[Job], list[str]]:
     jobs: list[Job] = []
     errors: list[str] = []
@@ -55,7 +56,12 @@ def collect(
         except (FetchError, OSError, ValueError) as exc:
             errors.append(f"SimplifyJobs: {exc}")
     if cfg.watchlist:
-        board_jobs, board_errors = fetch_watchlist(cfg.watchlist, fetch=fetch)
+        board_jobs, board_errors = fetch_watchlist(
+            cfg.watchlist,
+            fetch=fetch,
+            post=post,
+            want=lambda title: filters.title_matches(title, cfg.search),
+        )
         jobs += board_jobs
         errors += board_errors
     if cfg.sources.hn_who_is_hiring:

@@ -85,7 +85,7 @@ def test_cli_init_and_learn(tmp_path: Path, monkeypatch, capsys):
 
     loaded = load_config(toml)  # a valid config, with the resume's graduation date
     assert loaded.candidate.type == "new-grad" and loaded.candidate.graduation == "2027-06"
-    assert loaded.watchlist  # rest of the template kept
+    assert loaded.tracker.backend == "csv" and loaded.ai.provider == "none"  # template kept
     text = out.read_text()
     assert "jordan.example@example.com" in text and "University of Example" in text
     assert main(["--config", str(toml), "init", "--output", str(out)]) == 1  # no overwrite

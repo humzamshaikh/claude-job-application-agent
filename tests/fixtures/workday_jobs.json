@@ -1,0 +1,26 @@
+{
+  "total": 3,
+  "jobPostings": [
+    {
+      "title": "Software Engineer, New Grad",
+      "externalPath": "/job/California---San-Diego/Software-Engineer--New-Grad_JR1001",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 2 Days Ago",
+      "bulletFields": ["JR1001"]
+    },
+    {
+      "title": "Senior Staff Software Engineer",
+      "externalPath": "/job/Washington---Seattle/Senior-Staff-Software-Engineer_JR1002",
+      "locationsText": "Washington - Seattle",
+      "postedOn": "Posted Today",
+      "bulletFields": ["JR1002"]
+    },
+    {
+      "title": "Account Executive",
+      "externalPath": "/job/Illinois---Chicago/Account-Executive_JR1003",
+      "locationsText": "Illinois - Chicago",
+      "postedOn": "Posted 30+ Days Ago",
+      "bulletFields": ["JR1003"]
+    }
+  ]
+}

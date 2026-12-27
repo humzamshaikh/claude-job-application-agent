@@ -125,6 +125,84 @@ def cmd_ai_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_watch_add(args: argparse.Namespace) -> int:
+    from jobagent.watch import add_to_config, find_boards
+
+    lookup = find_boards(args.company_or_link)
+    if not lookup.boards:
+        print(lookup.message)
+        return 1
+    if len(lookup.boards) > 1 and not args.pick:
+        print(
+            f"Found {len(lookup.boards)} possible boards. Re-run with --pick N for the right one:"
+        )
+        for i, b in enumerate(lookup.boards, 1):
+            print(f"  {i}. {b.ats}:{b.token}: {b.open_roles} open, e.g. {b.sample or 'none open'}")
+        return 2
+    board = lookup.boards[(args.pick or 1) - 1]
+    name = args.name or (
+        args.company_or_link if "/" not in args.company_or_link else board.token.split("/")[0]
+    )
+    print(f"{board.ats}:{board.token}: {board.open_roles} open roles.")
+    if board.sample:
+        print(f"  For example: {board.sample}")
+        print("  If that isn't the right company, remove the block from jobagent.toml.")
+    if args.dry_run:
+        return 0
+    if not Path(args.config).exists():
+        print(f"{args.config} doesn't exist yet. Run 'jobagent init' first.")
+        return 1
+    if add_to_config(board.entry(name), args.config):
+        print(f"Watching {name}. Added to {args.config}.")
+    else:
+        print(f"{name} is already in {args.config}.")
+    return 0
+
+
+def cmd_watch_list(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config)
+    if not cfg.watchlist:
+        print('No companies watched yet. Add one with: jobagent watch add "Company"')
+    for entry in cfg.watchlist:
+        print(f"{entry.company}: {entry.ats}:{entry.token}")
+    return 0
+
+
+def cmd_watch_run(args: argparse.Namespace) -> int:
+    from jobagent.watch import load_seen, run_watch, save_seen
+    from jobagent.watch import to_markdown as watch_markdown
+
+    cfg = load_config(args.config)
+    entries = cfg.watchlist
+    if args.company:
+        wanted = {c.lower() for c in args.company}
+        entries = [e for e in entries if e.company.lower() in wanted]
+    if not entries:
+        print('No matching companies to watch. Add one with: jobagent watch add "Company"')
+        return 1
+    seen = load_seen(cfg.watch.seen_file)
+    today = _today(cfg.timing.timezone, args.today)
+    rows = open_tracker(cfg.tracker, args.tracker).rows()
+    result = run_watch(cfg, seen, rows, today, entries=entries)
+    if not args.dry_run:
+        save_seen(seen if seen is not None else _all_seen(result, today), cfg.watch.seen_file)
+    if args.baseline:
+        print(f"Marked everything open now as seen ({len(result.fits) + len(result.other_new)}).")
+        return 0
+    if args.format == "json":
+        json.dump(result.to_dict(), sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    else:
+        sys.stdout.write(watch_markdown(result, today))
+    return 0
+
+
+def _all_seen(result, today: date) -> dict[str, str]:
+    from jobagent.watch import seen_key
+
+    return {seen_key(j): today.isoformat() for j in result.fits + result.other_new}
+
+
 def cmd_followups(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     tracker = open_tracker(cfg.tracker, args.tracker)
@@ -296,6 +374,26 @@ def build_parser() -> argparse.ArgumentParser:
     aisub = ai.add_subparsers(dest="ai_command", required=True)
     chk = aisub.add_parser("check", help="send a one-word test to your [ai] provider")
     chk.set_defaults(func=cmd_ai_check)
+
+    w = sub.add_parser("watch", help="watch companies and report only their new roles that fit")
+    wsub = w.add_subparsers(dest="watch_command", required=True)
+    wa = wsub.add_parser("add", help="find a company's job board and add it to the watchlist")
+    wa.add_argument("company_or_link", help='a company name ("Ramp") or any job link from it')
+    wa.add_argument("--name", help="company name to show (default: what you typed)")
+    wa.add_argument("--pick", type=int, help="which board, when more than one is found")
+    wa.add_argument("--dry-run", action="store_true", help="look it up without saving")
+    wa.set_defaults(func=cmd_watch_add)
+    wl = wsub.add_parser("list", help="show watched companies")
+    wl.set_defaults(func=cmd_watch_list)
+    wr = wsub.add_parser("run", help="check watched boards; show new roles that fit")
+    wr.add_argument("--company", action="append", help="only this company (repeatable)")
+    wr.add_argument("--format", choices=["json", "md"], default="md")
+    wr.add_argument("--today", help="YYYY-MM-DD (default: today)")
+    wr.add_argument("--dry-run", action="store_true", help="don't remember what was shown")
+    wr.add_argument(
+        "--baseline", action="store_true", help="mark everything open now as seen, show nothing"
+    )
+    wr.set_defaults(func=cmd_watch_run)
 
     prof = sub.add_parser("profile", help="profile helpers")
     psub = prof.add_subparsers(dest="profile_command", required=True)
