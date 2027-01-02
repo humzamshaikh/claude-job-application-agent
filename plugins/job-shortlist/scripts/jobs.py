@@ -71,22 +71,38 @@ def _venv_python(home):
     return home.joinpath(".venv", *parts)
 
 
-def _has_pdf():
-    return all(importlib.util.find_spec(m) for m in ("reportlab", "docx"))
+# What render actually loads. PIL has compiled parts that fail on the wrong processor type.
+PDF_IMPORTS = ("reportlab.platypus", "PIL.Image", "docx")
+
+
+def _can_render(python=None):
+    """True when this Python (default: the running one) can load the PDF and Word tools."""
+    if python is None:
+        try:
+            for name in PDF_IMPORTS:
+                importlib.import_module(name)
+        except ImportError:
+            return False
+        return True
+    test = [str(python), "-c", f"import {', '.join(PDF_IMPORTS)}"]
+    try:
+        return subprocess.run(test, stderr=subprocess.DEVNULL).returncode == 0
+    except OSError:
+        return False
 
 
 def install_pdf(home, args):
     python = _venv_python(home)
-    if not python.exists():
+    if not _can_render(python):  # missing, or built for another Python or processor
         try:
-            venv.create(str(home / ".venv"), with_pip=True)
+            venv.create(str(home / ".venv"), with_pip=True, clear=True)
         except (OSError, subprocess.CalledProcessError) as e:
             raise UserError(
                 f"Could not create a Python environment in {home / '.venv'}: {e}\n"
                 "On Debian or Ubuntu, install python3-venv first."
             ) from None
     done = subprocess.run([str(python), "-m", "pip", "install", "--quiet", *PDF_PACKAGES])
-    if done.returncode:
+    if done.returncode or not _can_render(python):
         raise UserError("Installing the PDF tools failed. The message above says why.")
     print("PDF and Word support is installed.")
 
@@ -122,14 +138,13 @@ def doctor(home, args):
         line(True, f"tracker has {len(state.read_tracker(home))} applications")
     except UserError as e:
         line(False, str(e))
-    ready = _has_pdf()
-    if not ready and _venv_python(home).exists():
-        test = [str(_venv_python(home)), "-c", "import reportlab, docx"]
-        ready = subprocess.run(test, stderr=subprocess.DEVNULL).returncode == 0
-    line(
-        ready or None,
-        "PDF and Word support " + ("works" if ready else "is not installed. Run install-pdf"),
-    )
+    python = _venv_python(home)
+    if _can_render() or _can_render(python):
+        line(True, "PDF and Word support works")
+    elif python.exists():
+        line(False, "PDF and Word support is installed but doesn't load. Run install-pdf")
+    else:
+        line(None, "PDF and Word support is not installed. Run install-pdf")
     unread = _check_sources(cfg, line) if cfg and not args.offline else 0
     print("\nEverything works." if not bad + unread else f"\n{bad} to fix.")
     if unread:
@@ -235,7 +250,8 @@ def watch(home, args):
     data.setdefault("watch", []).append(entry)
     state.write(home / "config.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     first = f" The first is: {jobs[0]['title']}" if jobs else ""
-    print(f"Watching {args.company} ({board}, {len(jobs)} open jobs).{first}")
+    count = f"{len(jobs)} of {jobs.total}" if getattr(jobs, "total", 0) else len(jobs)
+    print(f"Watching {args.company} ({board}, {count} open jobs).{first}")
 
 
 def _folder(text):
@@ -253,6 +269,7 @@ def pick(home, args):
         print(f"Save the resume as: {folder}")
         for note in j["unsure"] + j["notes"]:
             print(f"Note: {note}")
+        print("Read the live page first. This saved copy may be out of date.")
         print(f"Saved posting:\n{j['text'] or 'Not saved. Open the link.'}")
 
 
@@ -281,10 +298,12 @@ def check_resume(home, args):
 
 
 def render(home, args):
-    if not _has_pdf():
+    if not _can_render():
         python = _venv_python(home)
         if not python.exists() or os.environ.get("JOB_SHORTLIST_IN_VENV"):
-            raise UserError("PDF support is not installed. Run install-pdf first.")
+            raise UserError("PDF support is not working. Run install-pdf first.")
+        if not _can_render(python):
+            install_pdf(home, args)
         env = dict(os.environ, JOB_SHORTLIST_IN_VENV="1")
         command = [str(python), __file__, "--home", str(home), "render", str(args.file)]
         return subprocess.run(command, env=env).returncode

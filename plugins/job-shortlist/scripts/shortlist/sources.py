@@ -218,7 +218,13 @@ def read_board(company, board, token, source, fetch, want=None, now=None):
     return read_workday(company, token, source, fetch, want, now)
 
 
-def read_workday(company, token, source, fetch, want=None, now=None, most=400):
+class Board(list):
+    """Jobs from one board. `total` is how many it says it has, when not all were read."""
+
+    total = 0
+
+
+def read_workday(company, token, source, fetch, want=None, now=None, most=1000):
     """Full text is read only for titles `want` accepts, one extra request each."""
     parts = token.replace("https://", "").strip("/").split("/")
     if len(parts) != 2 or ".myworkdayjobs.com" not in parts[0]:
@@ -226,7 +232,7 @@ def read_workday(company, token, source, fetch, want=None, now=None, most=400):
     host, site = parts
     api = f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}"
     now = now or time.time()
-    out, offset, total = [], 0, 1
+    out, offset, total = Board(), 0, 1
     while offset < min(total, most):
         ask = {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": ""}
         page = json.loads(fetch(f"{api}/jobs", json.dumps(ask).encode()))
@@ -255,6 +261,7 @@ def read_workday(company, token, source, fetch, want=None, now=None, most=400):
                 except Exception:
                     pass  # keep the title and link; the digest says the text wasn't read
             out.append(item)
+    out.total = total if total > most else 0
     return out
 
 
@@ -417,6 +424,10 @@ def gather(cfg, fetch, each, now=None):
                 problems.append(f"{company} (watched, {key[0]}): {error}")
             continue
         read += 1
+        if getattr(found, "total", 0) and key in watched:
+            problems.append(
+                f"{company} (watched): only the first {len(found)} of {found.total} jobs were read"
+            )
         for j in found:
             j["watched"], j["watch_note"] = key in watched, note
         jobs += found
@@ -447,9 +458,12 @@ def add_text(jobs, pool, fetch, each, most=200):
             j["text"], j["employment"] = same["text"], same.get("employment", "")
         else:
             missing.append(j)
-    for j, found, _ in each(lambda j: read_posting(j["url"], fetch), missing[:most]):
+    failed = 0
+    for j, found, error in each(lambda j: read_posting(j["url"], fetch), missing[:most]):
+        failed += bool(error)
         if found and found.get("text"):
             where = found.pop("page_locations", None)
             j.update(found)
             if where and not j["locations"]:
                 j["locations"] = where
+    return failed

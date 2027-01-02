@@ -406,6 +406,10 @@ def _graduation(job, cfg, out):
         out.ask("graduation", line)
     elif verdict == "not stated" and job["text"] and job["kind"] == "full-time":
         out.notes.append("graduation date not stated")
+    today = dt.date.today()
+    student = find(r"currently (pursuing|enrolled|studying|working toward)", job["text"])
+    if student and grad < (today.year, today.month):
+        out.ask("graduation: asks for a current student, and your date has passed", student)
     back = find(
         r"return(ing)? to (school|university|college|(a |your )?(degree|program))|"
         r"(semester|quarter)s? (of school )?(remaining|left)|enrolled[^.\n]{0,60}after the intern",

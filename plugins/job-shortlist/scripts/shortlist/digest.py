@@ -95,7 +95,11 @@ def build(home, cfg, now, today, days=None, extra=(), fetch=net.fetch, each=net.
             kept.append(j)
         have |= ids
     bare = [j for j in kept if not j["text"]]
-    sources.add_text(bare, pool, fetch, each)
+    unopened = sources.add_text(bare, pool, fetch, each)
+    if unopened:
+        problems.append(
+            f"{unopened} postings could not be opened, so their requirements are unknown"
+        )
     gained = {id(j) for j in bare if j["text"]}
     kept = [j for j in kept if id(j) not in gained or passes(j)]
 

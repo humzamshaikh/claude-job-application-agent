@@ -29,6 +29,8 @@ The script is `"${CLAUDE_PLUGIN_ROOT}/scripts/jobs.py"`. Run it with `python3`, 
 
 ### 1. Read the live posting
 
+Open the job's link before tailoring, even though `pick` printed a saved copy. The posting may have changed or closed. If you can't open it, tell the person you're working from the saved copy.
+
 Skip the job and say why if it's closed, isn't the job they picked, or clearly conflicts with their settings. If an internship needs them to return to school afterwards, ask first.
 
 ### 2. Tailor the resume

@@ -1,7 +1,7 @@
 {
   "name": "job-shortlist",
   "displayName": "Job Shortlist",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Lists new US tech jobs that fit you, then helps you apply to the ones you pick.",
   "author": {
     "name": "humzamshaikh",
