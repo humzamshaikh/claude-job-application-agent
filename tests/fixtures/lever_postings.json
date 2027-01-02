@@ -1,0 +1,6 @@
+[
+  {"id": "lv1", "text": "Software Engineer I", "hostedUrl": "https://example.com/lever/lv1",
+   "createdAt": 1797804000000, "workplaceType": "remote",
+   "categories": {"commitment": "Full-time", "location": "Remote - US", "allLocations": ["Remote - US"]},
+   "descriptionPlain": "Build React and TypeScript features. 0-1 years of experience."}
+]

@@ -1,0 +1,15 @@
+{
+  "name": "humzamshaikh-plugins",
+  "description": "A job search plugin for Claude Code: a daily shortlist, and applications you approve one by one.",
+  "owner": {
+    "name": "humzamshaikh",
+    "url": "https://github.com/humzamshaikh"
+  },
+  "plugins": [
+    {
+      "name": "job-shortlist",
+      "source": "./plugins/job-shortlist",
+      "description": "Lists new US tech jobs that fit you, then helps you apply to the ones you pick."
+    }
+  ]
+}
