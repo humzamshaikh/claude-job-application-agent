@@ -1,20 +1,8 @@
-# Personal config: never commit
-config/profile.md
-config/background.md
-config/screen.md
-# Resumes and generated output
-resumes/
-output/
-*.pdf
-*.docx
-.DS_Store
-/applications.csv
-config/jobagent.toml
-*service-account*.json
-# Python
 __pycache__/
-*.egg-info/
-.pytest_cache/
-.ruff_cache/
+*.pyc
 .venv/
-config/watch-seen.json
+.ruff_cache/
+.DS_Store
+
+# A personal job search folder must never be committed.
+/job-search/

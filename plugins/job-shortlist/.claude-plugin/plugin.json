@@ -1,0 +1,12 @@
+{
+  "name": "job-shortlist",
+  "displayName": "Job Shortlist",
+  "version": "0.2.2",
+  "description": "Lists new US tech jobs that fit you, then helps you apply to the ones you pick.",
+  "author": {
+    "name": "humzamshaikh",
+    "url": "https://github.com/humzamshaikh"
+  },
+  "license": "MIT",
+  "keywords": ["jobs", "job-search", "resume", "new-grad", "internship"]
+}

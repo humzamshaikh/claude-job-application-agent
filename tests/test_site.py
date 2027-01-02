@@ -1,48 +1,42 @@
-"""Keep the guide site's profile picker in sync with the Python presets."""
+"""Checks that the website's links and commands match the plugin."""
 
-from __future__ import annotations
-
+import json
 import re
+import unittest
 from pathlib import Path
 
-from jobagent.config import WORK_AUTHORIZATION
-from jobagent.presets import CANDIDATE_PRESETS, ROLE_FAMILIES
-
-SITE = Path(__file__).parent.parent / "site"
-
-
-def _values(js: str, name: str) -> list[str]:
-    block = re.search(rf"var {name} = \[(.*?)\];", js, re.S)
-    assert block, name
-    return re.findall(r'value: "([^"]+)"', block.group(1))
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+HTML = (SITE / "index.html").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+MARKETPLACE = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+PLUGIN = MARKETPLACE["plugins"][0]["name"]
 
 
-def test_picker_matches_presets():
-    js = (SITE / "assets" / "picker.js").read_text()
-    assert _values(js, "TYPES") == list(CANDIDATE_PRESETS)
-    assert _values(js, "FAMILIES") == list(ROLE_FAMILIES)
-    assert _values(js, "AUTH") == list(WORK_AUTHORIZATION)
-    for name, preset in CANDIDATE_PRESETS.items():
-        assert f'"{name}": {preset.max_years_experience}' in js  # EXPERIENCE table
+class SiteTest(unittest.TestCase):
+    def test_assets_exist(self):
+        for asset in re.findall(r'(?:href|src)="(assets/[^"]+)"', HTML):
+            with self.subTest(asset=asset):
+                self.assertTrue((SITE / asset).is_file())
+
+    def test_page_links_have_a_target(self):
+        ids = set(re.findall(r'id="([^"]+)"', HTML))
+        for target in re.findall(r'href="#([^"]+)"', HTML):
+            with self.subTest(target=target):
+                self.assertIn(target, ids)
+
+    def test_install_commands_match_the_marketplace(self):
+        install = f"claude plugin install {PLUGIN}@{MARKETPLACE['name']}"
+        for name, text in (("site", HTML), ("README", README)):
+            with self.subTest(page=name):
+                self.assertIn(install, text)
+
+    def test_skills_named_on_the_site_exist(self):
+        skills = ROOT / MARKETPLACE["plugins"][0]["source"] / "skills"
+        for skill in re.findall(rf"/{PLUGIN}:([\w-]+)", HTML + README):
+            with self.subTest(skill=skill):
+                self.assertTrue((skills / skill / "SKILL.md").is_file())
 
 
-def test_picker_output_is_a_valid_config():
-    """The block the picker produces (same shape as render_candidate_block) loads cleanly."""
-    from jobagent.config import config_from_dict
-    from jobagent.profile import render_candidate_block
-
-    block = render_candidate_block({
-        "type": "internship", "role_families": ["data", "ux"], "degree": "Bachelor's",
-        "graduation": "2028-05", "terms": ["Summer 2027"], "needs_sponsorship": True,
-        "work_authorization": "f1-cpt",
-    })  # fmt: skip
-    import tomllib
-
-    config_from_dict(tomllib.loads(block))
-
-
-def test_site_links_and_assets():
-    html = (SITE / "index.html").read_text()
-    for asset in re.findall(r'(?:href|src|poster)="(assets/[^"]+)"', html):
-        assert (SITE / asset).exists(), asset
-    assert "innerHTML" not in (SITE / "assets" / "picker.js").read_text()
+if __name__ == "__main__":
+    unittest.main()
