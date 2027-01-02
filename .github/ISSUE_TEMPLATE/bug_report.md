@@ -1,6 +1,6 @@
 ---
-name: Bug report
-about: Something in a skill, the installer or the docs doesn't work as described
+name: Something isn't working
+about: Setup, the daily list, or an application did something wrong
 labels: bug
 ---
 
@@ -8,19 +8,15 @@ labels: bug
 
 **What you expected**
 
-**Steps to reproduce**
-1.
-2.
-
 **Which part**
-- [ ] job-digest skill
-- [ ] job-application skill
-- [ ] install.sh
-- [ ] docs / config templates
+- [ ] Installing
+- [ ] Setup
+- [ ] The daily list
+- [ ] Applying
+- [ ] The website or README
 
-**Environment**
-- Claude Code version:
-- OS:
-- Browser tool (if applicable):
+**Your computer** (Mac, Windows or Linux)
 
-> Please remove personal details (name, contact info, resume content) from logs and screenshots.
+**Claude desktop app or terminal?**
+
+> This page is public. Remove your name, contact details and resume text from anything you paste here.

@@ -5,6 +5,6 @@
 ## How I tested it
 
 ## Checklist
-- [ ] Keeps the human picking every job and reviewing before submit
+- [ ] The person still picks every job and approves every submit
 - [ ] No personal data, real resumes or real application details
-- [ ] Docs / README updated if behavior changed
+- [ ] README and website updated if behavior changed

@@ -1,142 +1,201 @@
-from __future__ import annotations
+import unittest
 
-from datetime import UTC, datetime
+from shortlist import filters
 
-import pytest
-
-from jobagent import filters
-from jobagent.config import LocationConfig, ScreenConfig, SearchConfig
-from jobagent.models import Job
+from tests.helpers import cfg, job
 
 
-def job(**kw) -> Job:
-    base = {"source": "test", "company": "Acme", "title": "Software Engineer", "url": "u"}
-    base.update(kw)
-    return Job(**base)
+def outcome(made, settings=None):
+    result = filters.check(made, settings or cfg())
+    return "fail" if result.failed else "unsure" if result.unsure else "pass"
 
 
-@pytest.mark.parametrize(
-    ("now", "expected"),
-    [
-        # Wednesday 7:30 PT -> last 24 hours
-        (datetime(2026, 12, 16, 15, 30, tzinfo=UTC), datetime(2026, 12, 15, 15, 30, tzinfo=UTC)),
-        # Monday 7:30 PT -> Friday 7:00 PT (15:00 UTC)
-        (datetime(2026, 12, 21, 15, 30, tzinfo=UTC), datetime(2026, 12, 18, 15, 0, tzinfo=UTC)),
-    ],
-)
-def test_since_last_run(now, expected):
-    assert filters.since_last_run(now, "America/Los_Angeles", 7) == expected
+class Table(unittest.TestCase):
+    """Each row: the words in a posting, and what must happen to it."""
+
+    def rows(self, rows, make, settings=None):
+        for given, want in rows:
+            with self.subTest(given):
+                self.assertEqual(outcome(make(given), settings), want)
+
+    def test_titles(self):
+        self.rows(
+            [
+                ("Director, Software Engineering", "fail"),
+                ("VP Software Engineering", "fail"),
+                ("Principal Software Engineer", "fail"),
+                ("Senior Software Engineer", "fail"),
+                ("Staff Software Engineer", "fail"),
+                ("Member of Technical Staff", "unsure"),
+                ("Member of Technical Staff, New Grad", "unsure"),
+                ("Software Engineer II", "unsure"),
+                ("Software Engineer II, New Grad", "unsure"),
+                ("Lead Backend Developer", "unsure"),
+                ("Software Engineer, Lead Generation", "unsure"),
+                ("Senior Software Engineer, New Grad", "unsure"),
+                ("Staff Software Engineer, Entry Level", "unsure"),
+                ("Junior Software Engineer, Director Tools", "unsure"),
+                ("Software Engineer Intern, Principal Team", "unsure"),
+                ("Software Engineer, Hardware Platforms", "unsure"),
+                ("Mechanical Engineer", "fail"),
+                ("Job Developer", "fail"),
+                ("Business Developer", "fail"),
+                ("Junior Java Developer", "unsure"),
+                ("Software Intern", "unsure"),
+                ("Software Engineer, New Grad", "pass"),
+                ("Full-Stack Engineer", "pass"),
+                ("Front End Developer", "pass"),
+                ("Software Development Engineer", "pass"),
+                ("SWE Intern", "pass"),
+            ],
+            lambda t: job(title=t),
+        )
+
+    def test_role_lead_developer(self):
+        settings = cfg(roles__include=["software engineer", "developer"])
+        self.assertEqual(outcome(job(title="Lead Developer"), settings), "unsure")
+
+    def test_experience(self):
+        self.rows(
+            [
+                ("8+ years of experience required", "fail"),
+                ("Minimum of 5 years of professional experience.", "fail"),
+                ("Bachelor's or 4 years of equivalent work experience", "unsure"),
+                ("5+ years of experience. New grads welcome", "unsure"),
+                ("at least two years of experience", "unsure"),
+                ("5+ years of Python", "unsure"),
+                ("4 year degree or equivalent experience", "pass"),
+                ("3+ years experience preferred", "pass"),
+                ("1-3 years of experience", "pass"),
+                ("0-1 years of experience", "pass"),
+                ("Our team has over 10 years of experience", "pass"),
+                ("We have spent 12 years building software", "pass"),
+                ("Preferred qualifications\n5+ years of experience with Go", "pass"),
+                ("Preferred qualifications\nGo\nRequirements\n5+ years of experience", "fail"),
+            ],
+            lambda t: job(text=t),
+        )
+
+    def test_degree(self):
+        self.rows(
+            [
+                ("Master's degree preferred, Python required", "unsure"),
+                ("PhD required.", "fail"),
+                ("Bachelor's required, Master's a plus", "pass"),
+            ],
+            lambda t: job(text=t),
+        )
+        self.assertEqual(outcome(job(degrees=["Master's", "PhD"])), "fail")
+        self.assertEqual(outcome(job(degrees=["Bachelor's", "Master's"])), "pass")
+        self.assertEqual(
+            outcome(job(degrees=["Master's"]), cfg(candidate__degree="master")), "pass"
+        )
+
+    def test_locations(self):
+        self.rows(
+            [
+                (["London, UK", "New York, NY"], "pass"),
+                (["London, UK", "Remote"], "unsure"),
+                (["Indianapolis, IN"], "pass"),
+                (["Paris, TX"], "pass"),
+                (["San Jose, Costa Rica"], "fail"),
+                (["Toronto, ON, CA"], "fail"),
+                (["Toronto, CA"], "fail"),
+                (["Bengaluru, IN"], "fail"),
+                (["Remote in Canada"], "fail"),
+                (["Remote - Canada"], "fail"),
+                (["Remote - US or Canada"], "pass"),
+                (["Remote"], "pass"),
+                (["Remote in USA"], "pass"),
+                (["Springfield"], "unsure"),
+                ([], "pass"),
+                (["United States"], "pass"),
+                (["3 Locations"], "pass"),
+                (["California - Sacramento"], "pass"),
+                (["Palo Alto"], "pass"),
+                (["SF"], "pass"),
+                (["LA"], "pass"),
+                (["Boise, ID"], "fail"),
+                (["Portland, ME"], "fail"),
+                (["Albuquerque, New Mexico"], "fail"),
+                (["Mexico City"], "fail"),
+            ],
+            lambda where: job(locations=where),
+        )
+
+    def test_place_settings(self):
+        wa = cfg(locations={"remote_us": False, "states": ["WA"]})
+        self.assertEqual(outcome(job(locations=["Vancouver, WA"]), wa), "pass")
+        self.assertEqual(outcome(job(locations=["Vancouver, BC"]), wa), "fail")
+        self.assertEqual(outcome(job(locations=["Remote"]), wa), "fail")
+        city = cfg(locations={"remote_us": False, "cities": ["Portland, OR"]})
+        self.assertEqual(outcome(job(locations=["Portland, OR"]), city), "pass")
+        self.assertEqual(outcome(job(locations=["Portland, ME"]), city), "fail")
+        most = cfg(locations={"anywhere_us": True, "exclude": ["Texas"]})
+        self.assertEqual(outcome(job(locations=["Boise, ID"]), most), "pass")
+        self.assertEqual(outcome(job(locations=["Austin, TX"]), most), "fail")
+        self.assertEqual(
+            outcome(job(title="Software Engineer (Canada)", locations=["Remote"])), "fail"
+        )
+
+    def test_places_during_school(self):
+        settings = cfg(locations_during_school={"remote_us": False, "cities": ["Denver"]})
+        spring = job(title="Software Engineer Intern", terms=["Spring 2027"])
+        self.assertEqual(outcome(dict(spring), settings), "fail")
+        self.assertEqual(outcome(dict(spring, locations=["Denver, CO"]), settings), "pass")
+        summer = job(title="Software Engineer Intern", terms=["Summer 2027"])
+        self.assertEqual(outcome(summer, settings), "pass")
+
+    def test_graduation(self):
+        self.rows(
+            [
+                ("Open to 2027 graduates.", "pass"),
+                ("Graduating between December 2026 and June 2027.", "pass"),
+                ("Graduating Spring 2027.", "pass"),
+                ("Must graduate between December 2027 and June 2028.", "unsure"),
+                ("Must be graduating in 2030.", "fail"),
+                ("Our founders graduated in 2021.", "pass"),
+            ],
+            lambda t: job(text=t),
+        )
+        self.assertEqual(
+            outcome(job(text="Must be graduating in 2030."), cfg(candidate__graduation=None)),
+            "pass",
+        )
+
+    def test_clearance_and_citizenship(self):
+        secret = job(text="Must hold a current Secret clearance.")
+        self.assertEqual(outcome(dict(secret)), "fail")
+        self.assertEqual(outcome(dict(secret), cfg(candidate__has_clearance=True)), "pass")
+        self.assertEqual(
+            outcome(job(text="Must possess or be able to obtain a clearance.")), "unsure"
+        )
+        citizen = job(text="Must be a U.S. citizen.")
+        self.assertEqual(outcome(dict(citizen)), "pass")
+        self.assertEqual(outcome(dict(citizen), cfg(candidate__us_citizen=False)), "fail")
+        self.assertEqual(outcome(dict(citizen), cfg(candidate__us_citizen=None)), "unsure")
+
+    def test_sponsorship(self):
+        needs = cfg(candidate__needs_sponsorship=True)
+        no = job(text="We are unable to sponsor visas for this role.")
+        self.assertEqual(outcome(dict(no)), "pass")
+        self.assertEqual(outcome(dict(no), needs), "fail")
+        self.assertEqual(outcome(job(text="We offer visa sponsorship."), needs), "pass")
+        self.assertEqual(outcome(job(sponsorship="Does Not Offer Sponsorship"), needs), "fail")
+        self.assertIn("sponsorship not stated", filters.check(job(text="Python."), needs).notes)
+
+    def test_other_checks(self):
+        self.assertEqual(outcome(job(), cfg(excluded_companies=["Example Co., Inc."])), "fail")
+        only = cfg(job_types=["full-time"])
+        self.assertEqual(outcome(job(title="Software Engineer Intern"), only), "fail")
+        pay = cfg(min_yearly_pay=90000)
+        self.assertEqual(outcome(job(text="Pay: $60,000 - $70,000"), pay), "fail")
+        self.assertEqual(outcome(job(text="Pay: $80K - $120K"), pay), "pass")
+
+    def test_unsure_quotes_the_line(self):
+        result = filters.check(job(text="Nice team.\nAt least two years of experience."), cfg())
+        self.assertIn("At least two years", result.unsure[0])
 
 
-def test_in_window_keeps_undated():
-    since = datetime(2026, 12, 15, tzinfo=UTC)
-    assert filters.in_window(job(posted_at=None), since)
-    assert not filters.in_window(job(posted_at=datetime(2026, 12, 1, tzinfo=UTC)), since)
-
-
-@pytest.mark.parametrize(
-    ("text", "years"),
-    [
-        ("Requires 5+ years of backend experience.", 5),
-        ("0-1 years of experience preferred", 0),
-        ("2 to 4 years professional experience", 2),
-        ("3 years' experience with Python", 3),
-        ("Founded 10 years ago. No experience needed.", None),
-        ("", None),
-    ],
-)
-def test_required_years(text, years):
-    assert filters.required_years(text) == years
-
-
-def test_matches_role():
-    search = SearchConfig(max_years_experience=1)
-    assert filters.matches_role(job(), search)
-    assert not filters.matches_role(job(title="Senior Software Engineer"), search)
-    assert not filters.matches_role(job(title="Sr. Software Engineer"), search)
-    assert not filters.matches_role(job(title="Account Executive"), search)
-    assert not filters.matches_role(job(description="Requires 3+ years of experience"), search)
-    # "lead" as a whole word only: "Leadership" in a title shouldn't block it
-    assert filters.matches_role(job(title="Software Engineer, Leadership Program"), search)
-
-
-def test_normalization():
-    assert filters.normalize_company("Contoso Cloud Inc.") == filters.normalize_company(
-        "contoso cloud"
-    )
-    assert filters.normalize_title("Software Engineer, New Grad 2027") == "software engineer"
-    assert filters.normalize_title("Software Engineer - Remote (US)") == "software engineer"
-
-
-def test_dedupe_merges_sources_and_flags_applied():
-    a = job(
-        source="simplify",
-        company="Contoso Cloud Inc.",
-        title="Associate Software Engineer",
-        posted_at=datetime(2026, 12, 20, tzinfo=UTC),
-    )
-    b = job(
-        source="lever:contoso",
-        company="Contoso Cloud",
-        title="Associate Software Engineer",
-        posted_at=datetime(2026, 12, 19, tzinfo=UTC),
-    )
-    c = job(company="Other", title="Software Engineer")
-    applied = filters.AppliedIndex(keys={("contoso cloud", "associate software engineer")})
-    out = filters.dedupe([a, b, c], applied=applied)
-    assert len(out) == 2
-    merged = out[0]
-    assert merged.also_seen_on == ["lever:contoso"]
-    assert merged.posted_at == datetime(2026, 12, 19, tzinfo=UTC)  # earliest date kept
-    assert merged.already_applied and not out[1].already_applied
-
-
-def test_duplicate_guard_matches_link_or_repost():
-    index = filters.AppliedIndex(
-        keys={("acme", "software engineer")},
-        urls={filters.normalize_url("https://jobs.example.com/acme/123?utm_source=x")},
-    )
-    # Same link with different tracking params and scheme
-    assert (
-        index.match(job(company="Other", url="http://www.jobs.example.com/acme/123/"))
-        == "same link"
-    )
-    # Repost under a new link, with level/new-grad noise in the title
-    repost = job(company="Acme, Inc.", title="Software Engineer I - New Grad 2027", url="new")
-    assert "repost" in index.match(repost)
-    # Different role at the same company is not a duplicate
-    assert index.match(job(company="Acme", title="Software Engineer II", url="x")) == ""
-
-
-def test_screen():
-    screen = ScreenConfig(
-        exclude={"gambling": ["casino", "sportsbook"]},
-        gray={"ad-tech": ["adtech"]},
-        exclude_companies=["Bad Co"],
-        gray_companies={"Example Bank": "interest-based lending"},
-    )
-    assert filters.apply_screen(job(company="Bad Co LLC"), screen) == "excluded: company list"
-    assert (
-        filters.apply_screen(job(company="Example Bank"), screen) == "gray: interest-based lending"
-    )
-    assert (
-        filters.apply_screen(job(description="Our sportsbook app"), screen) == "excluded: gambling"
-    )
-    assert filters.apply_screen(job(description="An adtech platform"), screen) == "gray: ad-tech"
-    # whole words only: "casinos" vs "occasion" style false positives
-    assert filters.apply_screen(job(description="on occasion we travel"), screen) == ""
-
-
-def test_location_tier():
-    locs = LocationConfig(
-        tier1=["Remote", "California", "CA"],
-        tier2=["NY", "Texas"],
-        outside_country=["Canada", "Toronto"],
-    )
-    assert filters.location_tier(job(locations=["San Diego, CA"]), locs) == 1
-    assert filters.location_tier(job(locations=["Remote in USA"], remote=True), locs) == 1
-    assert filters.location_tier(job(locations=["New York, NY"]), locs) == 2
-    assert filters.location_tier(job(locations=["Toronto, Canada"]), locs) == 4
-    assert filters.location_tier(job(locations=["Chicago, IL"]), locs) == 3
-    # "CA" must not match inside "Canada" or "Chicago"
-    assert filters.location_tier(job(locations=["Vancouver, Canada"]), locs) == 4
+if __name__ == "__main__":
+    unittest.main()

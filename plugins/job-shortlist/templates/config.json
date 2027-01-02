@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "candidate": {
+    "graduation": null,
+    "degree": "bachelor",
+    "needs_sponsorship": false,
+    "us_citizen": null,
+    "has_clearance": false,
+    "max_years_experience": 1
+  },
+  "job_types": ["full-time", "internship"],
+  "roles": {
+    "include": [
+      "software engineer",
+      "full stack",
+      "backend",
+      "frontend",
+      "web developer",
+      "ai engineer",
+      "platform engineer",
+      "cloud engineer"
+    ],
+    "exclude": ["hardware", "mechanical", "electrical", "civil", "manufacturing", "sales"]
+  },
+  "locations": {
+    "remote_us": true,
+    "anywhere_us": true,
+    "big_us_cities": false,
+    "states": [],
+    "cities": [],
+    "exclude": []
+  },
+  "locations_during_school": null,
+  "min_yearly_pay": 0,
+  "skills": { "have": [], "weak": [] },
+  "excluded_companies": [],
+  "sources": {
+    "lists": true,
+    "boards_from_lists": true,
+    "hacker_news": true,
+    "ycombinator": true,
+    "email_alerts": false
+  },
+  "watch": [],
+  "window_days": 7,
+  "limits": { "full-time": 12, "part-time": 5, "internship": 5 },
+  "tracker": { "kind": "csv" }
+}
