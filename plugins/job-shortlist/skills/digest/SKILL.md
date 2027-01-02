@@ -28,7 +28,7 @@ If one can't be read, remember that for the last step. Skip this step if both ar
 
 ## 2. Gather
 
-Run `jobs.py gather`, with `--extra FILE` if you made one. If it fails, report the message and stop.
+Say that gathering can take a few minutes. Then run `jobs.py gather`, with `--extra FILE` if you made one, and give the command a 10-minute limit, because the usual one may stop it early. If it fails, report the message and stop.
 
 Each job has an id in brackets. `NOT READ` lines name sources that failed.
 
@@ -66,8 +66,13 @@ Write the result to a temporary file, best first, and run `jobs.py save-digest F
 }
 ```
 
-- `why` names real matches from the posting. `catch` covers missing skills and anything unclear.
+- `why` names real matches from the posting. `catch` covers missing skills and anything unclear. The script adds its own notes, such as "requirements not read", so don't repeat them.
 - Include every job you keep. The script applies the limits, numbers them, and marks them as shown.
 - If you can't save it, say so. Don't post a numbered list that wasn't saved, because the numbers wouldn't work later.
 
 Post what it prints, including the "Not read today" part. Add any source from step 1 that failed. End with: "Tell me which numbers to apply to."
+
+## Later questions
+
+- "Why wasn't Acme on the list?" Run `jobs.py why "Acme"` and explain it in plain words.
+- "Check the Acme one" from "Not checked yet": run `jobs.py show ID` with its id from the last `gather`, or open its link. Say whether it fits. They can apply to it by its link.

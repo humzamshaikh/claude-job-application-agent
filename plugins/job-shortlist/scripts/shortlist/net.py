@@ -15,6 +15,8 @@ HEADERS = {"User-Agent": "job-shortlist", "Accept": "*/*"}
 
 _lock = threading.Lock()
 _gates = {}
+_unreachable = {}  # site: failed connections in a row
+GIVE_UP_AFTER = 5
 
 
 class FetchError(Exception):
@@ -35,19 +37,26 @@ def fetch(url, data=None, tries=2):
         raise FetchError("not a web address")
     url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
     headers = dict(HEADERS, **({"Content-Type": "application/json"} if data else {}))
+    host = parts.hostname
     for attempt in range(tries):
+        if _unreachable.get(host, 0) >= GIVE_UP_AFTER:
+            raise FetchError("could not connect")  # don't wait on a site that is down or blocked
         try:
-            with _gate(parts.hostname):
+            with _gate(host):
                 request = urllib.request.Request(url, data=data, headers=headers)
                 with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
-                    return reply.read(MAX_BYTES).decode("utf-8", "replace")
+                    text = reply.read(MAX_BYTES).decode("utf-8", "replace")
+                    _unreachable[host] = 0
+                    return text
         except urllib.error.HTTPError as e:
+            _unreachable[host] = 0
             problem = f"the site answered {e.code}"
             if e.code in (401, 403, 404, 410):
                 break  # asking again won't help
         except Exception as e:  # timeouts, DNS, TLS, resets, bad replies
-            reason = getattr(e, "reason", None) or e
-            problem = f"could not connect ({reason or type(e).__name__})"
+            slow = isinstance(e, TimeoutError) or "timed out" in str(e)
+            problem = "the site took too long to answer" if slow else "could not connect"
+            _unreachable[host] = _unreachable.get(host, 0) + 1
         if attempt + 1 < tries:
             time.sleep(2)
     raise FetchError(problem)

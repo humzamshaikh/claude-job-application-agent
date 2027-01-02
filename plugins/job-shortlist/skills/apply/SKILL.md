@@ -44,7 +44,8 @@ The check catches invented details. It can't catch wording that stretches the tr
 
 Use the person's own browser. Read [portals.md](portals.md) first for how each system behaves.
 
-- Upload the tailored PDF, then correct whatever the site's resume reader got wrong.
+- Upload the tailored PDF, then correct whatever the site's resume reader got wrong. If you can't upload files here, ask the person to attach it, give them its full path, and check that the form shows it.
+- Browsers fill in some boxes on their own. Clear a box before you type in it, then read it back.
 - Written answers stay under 100 words and use real facts only.
 - Demographic questions: use `answers.md`, otherwise "Decline to self-identify".
 - No browser access? Give them the PDF, the link and the answers to paste, and let them submit.

@@ -21,7 +21,7 @@ adds under "Learned answers".
 ## Work authorization
 - Authorized to work in the US: REPLACE
 - Needs sponsorship, now or later: REPLACE
-- Security clearance: No
+- Security clearance: REPLACE
 
 ## Preferences
 - Earliest start date: REPLACE

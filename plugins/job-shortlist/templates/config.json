@@ -5,7 +5,7 @@
     "degree": "bachelor",
     "needs_sponsorship": false,
     "us_citizen": null,
-    "has_clearance": false,
+    "has_clearance": null,
     "max_years_experience": 1
   },
   "job_types": ["full-time", "internship"],

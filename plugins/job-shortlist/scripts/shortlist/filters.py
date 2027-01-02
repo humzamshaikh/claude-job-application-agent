@@ -35,6 +35,9 @@ SOFTWARE_WORK = re.compile(
 )
 TECH_WORD = re.compile(r"engineer|developer|programmer|scientist|analyst", re.I)
 
+STORE_FRONT = re.compile(r"\bfront[ -]?end\b", re.I)
+SOFTWARE_HINT = re.compile(TECH_WORD.pattern + r"|software|\bweb\b|\bUI\b|\bdev\b|react", re.I)
+
 # ---------- level ----------
 TOO_SENIOR = re.compile(
     r"\b(senior|sr\.?|principal|director|vp|vice president|head of|chief|distinguished)\b|"
@@ -124,6 +127,11 @@ def phrase(words):
 
 def matches_role(text, roles):
     return any(re.search(phrase(r), text, re.I) for r in roles)
+
+
+def excludes(text, roles):
+    """Like matches_role, but on whole words, so "sales" doesn't drop a Salesforce job."""
+    return any(re.search(rf"(?:{phrase(r)})(?:s|es)?\b", text, re.I) for r in roles)
 
 
 def kind_of(job):
@@ -238,9 +246,11 @@ def _role(job, cfg, out):
     title, roles = job["title"], cfg["roles"]
     category = (job.get("category") or "").lower()
     if matches_role(title, roles["include"]):
-        if matches_role(title, roles["exclude"]):
+        if excludes(title, roles["exclude"]):
             out.ask("role: the title also has a word you exclude")
-    elif matches_role(title, roles["exclude"]):
+        elif STORE_FRONT.search(title) and not SOFTWARE_HINT.search(title):
+            out.ask('role: "front end" can also mean a store checkout job')
+    elif excludes(title, roles["exclude"]):
         out.fail("role")
     elif MAYBE_ROLE.search(title) or job.get("role_in_text"):
         out.ask("role: the title doesn't say what the work is")
@@ -316,9 +326,13 @@ def _degree(job, cfg, out):
             out.ask("degree", line)
 
 
+NOT_READ = "requirements not read"
+
+
 def _clearance(job, cfg, out):
     who, title, text = cfg["candidate"], job["title"], job["text"]
-    if not who["has_clearance"]:
+    if who["has_clearance"] is not True:
+        rule_out = out.fail if who["has_clearance"] is False else out.ask  # None: not said
         line = find(
             r"(active|current)\s+[^.\n]{0,30}clearance[^.\n]{0,30}(required|is a must)|"
             r"must (currently )?(hold|possess)[^.\n]{0,50}clearance",
@@ -326,10 +340,10 @@ def _clearance(job, cfg, out):
         )
         soft = r"\bnot\b|obtain|eligib|preferred|\bor\b|ability"
         if re.search(r"TS/SCI|\bpoly(graph)?\b|\bcleared\b", title, re.I):
-            out.fail("clearance", title)
+            rule_out("clearance", title)
             return
         if line and not re.search(soft, line, re.I):
-            out.fail("clearance", line)
+            rule_out("clearance", line)
             return
         if line:
             out.ask("clearance", line)
@@ -432,7 +446,7 @@ def check(job, cfg):
         if out.failed:
             return out
     if not job["text"]:
-        out.notes.append("requirements not read")
+        out.notes.append(NOT_READ)
     return out
 
 

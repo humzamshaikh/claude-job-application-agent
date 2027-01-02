@@ -2,6 +2,7 @@
 
 import collections
 import json
+import re
 
 from . import UserError, config, filters, identity, net, sources, state
 
@@ -109,7 +110,7 @@ def build(home, cfg, now, today, days=None, extra=(), fetch=net.fetch, each=net.
             SECTIONS.index(j["kind"]),
             not j.get("watched"),
             len(j["weak"]) - len(j["have"]),
-            bool(j["unsure"]),
+            -(j["posted"] or 0),
             j["company"].lower(),
         )
     )
@@ -139,6 +140,11 @@ def build(home, cfg, now, today, days=None, extra=(), fetch=net.fetch, each=net.
     jobs = [{k: j[k] for k in fields} for j in kept]
     state.save(home, "candidates.json", {"summary": summary, "jobs": jobs})
     state.save(home, "filtered.json", filtered)
+    looked = {
+        "found": sorted({identity.company_key(j["company"]) for j in pool}),
+        "failed": sorted({identity.company_key(c) for c in counts["boards_failed"]}),
+    }
+    state.save(home, "companies_read.json", looked)
     return summary, jobs
 
 
@@ -179,7 +185,7 @@ def describe(summary, jobs, most):
     if len(shown) < len(jobs):
         lines += [
             "",
-            f"{len(jobs) - len(shown)} more kept jobs are not printed (weaker skill matches). "
+            f"{len(jobs) - len(shown)} more kept jobs are not printed. "
             "They stay for the next run. Use --max to see more.",
         ]
     return "\n".join(lines)
@@ -195,6 +201,38 @@ def _share(jobs, most):
                 take[n] += 1
                 left -= 1
     return [j for n, group in enumerate(groups) for j in group[: take[n]]]
+
+
+def why(home, company):
+    """What the last run did with one company's jobs."""
+    want = identity.company_key(company)
+    last = state.load(home, "candidates.json", None)
+    if not last or not want:
+        raise UserError("Nothing has been gathered yet. Run gather first.")
+
+    def match(name):
+        return identity.company_key(name).startswith(want)
+
+    kept = [j for j in last["jobs"] if match(j["company"])]
+    out = [f"KEPT: {j['company']} | {j['title']} | {_where(j)}" for j in kept]
+    for r in state.load(home, "filtered.json", []):
+        if match(r["company"]):
+            line = f' | "{r["line"]}"' if r["line"] else ""
+            out.append(f"FILTERED OUT: {r['company']} | {r['title']} | {r['failed']}{line}")
+    looked = state.load(home, "companies_read.json", {"found": [], "failed": []})
+    if any(match(c) for c in looked["failed"]):
+        out.append(f"{company}'s own job board couldn't be read, so some jobs may be missing.")
+    elif not out and any(match(c) for c in looked["found"]):
+        out.append(
+            f"{company} has postings, but none that are new: they are older than "
+            f"{last['summary']['days']} days, already shown, or already applied to."
+        )
+    elif not out:
+        out.append(
+            f"No source that was read had a job from {company}. To check its own board every "
+            "time, use watch with a link to any of its jobs."
+        )
+    return "\n".join(out[:40])
 
 
 def show(home, ids):
@@ -279,7 +317,10 @@ def markdown(summary, jobs, rest, today):
         if j["why"]:
             lines.append(f"   Why: {j['why']}")
         catches = [j["catch"]] if j["catch"] else []
-        catches += [n for n in j["notes"] if n not in j["catch"]]
+        unread = re.search(r"(not|n't) (be )?(read|checked)", j["catch"])
+        catches += [
+            n for n in j["notes"] if n not in j["catch"] and not (unread and n == filters.NOT_READ)
+        ]
         if catches:
             lines.append(f"   Catch: {'; '.join(catches)}")
     if not jobs:
@@ -290,7 +331,15 @@ def markdown(summary, jobs, rest, today):
         lines += [f"{j['n']}. {j['company']}: {j['title']}  " for j in over]
     if rest:
         lines += ["", "## Not checked yet", ""]
-        lines += [f"- {j['company']}: {j['title']}" for j in rest[:25]]
+        lines += [
+            "These passed the basic filters. They come back in the next list. "
+            "To check one now, ask for it by name.",
+            "",
+        ]
+        lines += [
+            f"- {j['company']}: " + (f"[{j['title']}]({j['url']})" if j["url"] else j["title"])
+            for j in rest[:25]
+        ]
         if len(rest) > 25:
             lines.append(f"- and {len(rest) - 25} more")
     return "\n".join(lines) + "\n"

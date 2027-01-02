@@ -28,7 +28,6 @@ from shortlist import (  # noqa: E402
     __version__,
     config,
     digest,
-    identity,
     net,
     resume,
     sources,
@@ -131,14 +130,19 @@ def doctor(home, args):
         ready or None,
         "PDF and Word support " + ("works" if ready else "is not installed. Run install-pdf"),
     )
-    if cfg and not args.offline:
-        _check_sources(cfg, line)
-    print("\nEverything works." if not bad else f"\n{bad} to fix.")
+    unread = _check_sources(cfg, line) if cfg and not args.offline else 0
+    print("\nEverything works." if not bad + unread else f"\n{bad} to fix.")
+    if unread:
+        print(
+            f"{unread} sources could not be read just now. The digest carries on without them. "
+            "If one keeps failing, report it on the plugin's GitHub page."
+        )
     return 1 if bad else 0
 
 
 def _check_sources(cfg, line):
-    checks = []
+    """Print each source. Returns how many failed: not the person's to fix, so not a FIX line."""
+    checks, failed = [], 0
     if cfg["sources"]["lists"]:
         checks += [
             (s["name"], lambda s=s: sources.read_list(s, net.fetch, time.time()))
@@ -157,17 +161,20 @@ def _check_sources(cfg, line):
         )
     for (name, _), found, error in net.each(lambda c: c[1](), checks):
         if error:
-            line(False, f"{name}: {error}")
+            failed += 1
+            line(None, f"{name}: {error}")
         elif found:
             line(True, f"{name}: {len(found)} jobs")
         else:
             line(None, f"{name}: it opened, but has no jobs in it")
+    return failed
 
 
 def gather(home, args):
     cfg = config.load(home)
     extra = _read_json(args.extra) if args.extra else []
     extra = extra.get("jobs", []) if isinstance(extra, dict) else extra
+    print("Reading the job sources. This can take a few minutes.", file=sys.stderr, flush=True)
     summary, jobs = digest.build(home, cfg, time.time(), dt.date.today(), args.days, extra)
     print(digest.describe(summary, jobs, args.max))
 
@@ -189,19 +196,7 @@ def show(home, args):
 
 
 def why(home, args):
-    want = identity.company_key(args.company)
-    rows = [
-        r
-        for r in state.load(home, "filtered.json", [])
-        if want and want in identity.company_key(r["company"])
-    ]
-    for r in rows[:40]:
-        print(
-            f"{r['company']} | {r['title']} | {r['failed']}"
-            + (f' | "{r["line"]}"' if r["line"] else "")
-        )
-    if not rows:
-        print(f"The last run filtered out nothing from {args.company}.")
+    print(digest.why(home, args.company))
 
 
 def verdict(home, args):
@@ -354,7 +349,7 @@ def parser():
     p.add_argument("--max", type=int, default=80, help="how many to print (default 80)")
     p = add("show", show, "print the saved text of gathered jobs")
     p.add_argument("ids", nargs="+")
-    p = add("why", why, "say why a company's jobs were filtered out of the last run")
+    p = add("why", why, "say what the last run did with a company's jobs")
     p.add_argument("company")
     p = add("verdict", verdict, "save a company decision")
     p.add_argument("company")

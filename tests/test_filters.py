@@ -163,6 +163,19 @@ class Table(unittest.TestCase):
             "pass",
         )
 
+    def test_excluded_words_are_whole_words(self):
+        self.assertEqual(outcome(job("Salesforce Software Engineer")), "pass")
+        self.assertEqual(outcome(job("Junior Salesforce Developer")), "unsure")
+        self.assertEqual(outcome(job("Sales Associate")), "fail")
+
+    def test_store_front_end_is_unsure(self):
+        self.assertEqual(outcome(job("Front End Entry Level")), "unsure")
+        self.assertEqual(outcome(job("Front End Engineer")), "pass")
+
+    def test_unstated_clearance_never_drops_a_job(self):
+        secret = job(text="Must hold a current Secret clearance.")
+        self.assertEqual(outcome(secret, cfg(candidate__has_clearance=None)), "unsure")
+
     def test_clearance_and_citizenship(self):
         secret = job(text="Must hold a current Secret clearance.")
         self.assertEqual(outcome(dict(secret)), "fail")

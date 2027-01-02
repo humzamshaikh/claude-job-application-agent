@@ -21,6 +21,7 @@ def settings(**changes):
             "degree": "bachelor",
             "needs_sponsorship": False,
             "us_citizen": True,
+            "has_clearance": False,
             "max_years_experience": 1,
         },
         "job_types": ["full-time", "internship", "part-time"],
