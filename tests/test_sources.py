@@ -69,6 +69,12 @@ class SourcesTest(unittest.TestCase):
         sources.gather(cfg(), web, each, NOW)
         self.assertTrue(any("v1/boards/adatum/" in u for u in web.asked))
 
+    def test_a_cut_off_board_says_so(self):
+        jobs = sources.read_board("F", "workday", WATCH[3]["token"], "x", Web(PAGES), None, NOW)
+        self.assertEqual(jobs.total, 0)  # everything was read
+        jobs = sources.read_workday("F", WATCH[3]["token"], "x", Web(PAGES), None, NOW, most=2)
+        self.assertEqual(jobs.total, 3)
+
     def test_workday_reads_text_only_for_wanted_titles(self):
         web = Web(PAGES)
         jobs = sources.read_board(

@@ -53,6 +53,8 @@ Drop jobs at excluded companies. Apply only what the person wrote, never your ow
 
 Within each job type: skill match first, then pay. Judge the match from the `have` and `weak` columns, the title and `resume/facts.md`.
 
+Y Combinator jobs come with only a line of text, so open the posting before you list one.
+
 For jobs near the top that say "requirements not read", try opening the posting. Drop it on a clear conflict. Otherwise keep it and say it couldn't be checked.
 
 ## 6. Save and show

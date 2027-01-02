@@ -172,6 +172,15 @@ class Table(unittest.TestCase):
         self.assertEqual(outcome(job("Front End Entry Level")), "unsure")
         self.assertEqual(outcome(job("Front End Engineer")), "pass")
 
+    def test_current_student_wanted_after_graduating(self):
+        posting = job("Software Engineer Intern", "You are currently pursuing a degree.")
+        self.assertIn(
+            "current student",
+            str(filters.check(posting, cfg(candidate__graduation="2020-05")).unsure),
+        )
+        later = filters.check(posting, cfg(candidate__graduation="2099-05"))
+        self.assertNotIn("current student", str(later.unsure))
+
     def test_unstated_clearance_never_drops_a_job(self):
         secret = job(text="Must hold a current Secret clearance.")
         self.assertEqual(outcome(secret, cfg(candidate__has_clearance=None)), "unsure")
