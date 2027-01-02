@@ -110,6 +110,7 @@ state/             what it remembers between runs
 
 ## Limits
 
+- This is an early version. Reading the lists on GitHub has been tried live. Company job boards, Hacker News and the form filling have not yet, though the board readers are tested on saved pages.
 - The fact check catches invented details, not wording that stretches the truth. You see every reworded line before you approve, so read them.
 - Some postings can't be read. The digest says which ones.
 - Some application sites need you to sign in, and some restrict automation. Follow each site's terms.
