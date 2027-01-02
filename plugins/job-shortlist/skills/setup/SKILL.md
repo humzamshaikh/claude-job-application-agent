@@ -9,6 +9,8 @@ Get the person from a resume file to their first digest. They may never have use
 
 The script is `"${CLAUDE_PLUGIN_ROOT}/scripts/jobs.py"`. Run it with `python3`, or `python` or `py` on Windows. Below it is written as `jobs.py`.
 
+Before the first question, tell them it takes about 15 short questions plus a review of their resume facts, and that they can stop and say "set up my job search" later to carry on. When they come back, read the files already in their folder and ask only for what is still missing or says REPLACE.
+
 ## Rules
 
 - Write only what the person told you or what their resume says. Never fill a gap with a guess.
@@ -40,7 +42,7 @@ Ask these one at a time, offer a sensible default, and write `config.json`:
 2. Roles, in the words used in job titles. Also titles to leave out.
 3. Places: remote, anywhere in the US, big cities, or certain states and cities. If they're in school and want part-time or school-year work somewhere else, fill in `locations_during_school` with the same keys as `locations`.
 4. Graduation month and year, such as `2027-06`. There is only one date. Use `null` if they aren't a student or recent graduate. Ask for the highest degree they have or will have by then.
-5. Work authorization: are they allowed to work in the US, will they need sponsorship now or later, are they a US citizen (`null` if they'd rather not say)? Ask exactly this. Never infer it.
+5. Work authorization: are they allowed to work in the US, will they need sponsorship now or later, are they a US citizen, and do they hold an active security clearance (`null` for either if they'd rather not say)? Ask exactly this. Never infer it.
 6. Most years of experience a posting may ask for. Suggest 1 for students and new graduates.
 7. Lowest yearly pay, if they have one.
 8. Skills: fill `have` and `weak` from the facts, then let them correct it.
@@ -58,11 +60,11 @@ Fill in `answers.md` from what you know, then ask for the rest: start date, sala
 
 1. Run `jobs.py install-pdf`, then `jobs.py doctor`. Fix what it reports. If a source can't be read, say which one and carry on.
 2. Run `jobs.py render` on `resume/base.md` and ask them to look at the PDF.
-3. Run the digest skill together. If the list looks wrong, adjust the settings and gather again. `jobs.py why "Company"` explains why something was left out.
+3. Run the digest skill together. If the list looks wrong, adjust the settings and gather again. `jobs.py why "Company"` says what happened to a company's jobs.
 
 ## 6. Offer a schedule
 
-Ask whether they want the digest every weekday. If so, set up a local scheduled task in the Claude desktop app:
+Ask whether they want the digest every weekday. If so, set up a local scheduled task. This needs the Claude desktop app, even for someone who uses the terminal:
 
 - Say plainly that it runs only while the app is open and the computer is awake, and that a missed run catches up later. It has to be local, because a cloud task can't read their folder.
 - Name it "Job digest", on weekdays at a time they pick, in their job-search folder, with a lower-cost model such as Sonnet. Instructions: "Run the job-shortlist digest skill." Add the folder if it isn't `~/job-search`.

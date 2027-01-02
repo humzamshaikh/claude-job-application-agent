@@ -26,7 +26,7 @@ SCHEMA = {
         "degree": (str, ...),
         "needs_sponsorship": (bool, ...),
         "us_citizen": ((bool, type(None)), None),
-        "has_clearance": (bool, False),
+        "has_clearance": ((bool, type(None)), None),
         "max_years_experience": (int, ...),
     },
     "job_types": ([str], ...),

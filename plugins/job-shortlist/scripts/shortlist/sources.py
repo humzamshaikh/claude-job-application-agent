@@ -428,7 +428,7 @@ def gather(cfg, fetch, each, now=None):
     return (
         jobs,
         problems,
-        {"sources_read": read, "boards": len(boards), "boards_failed": len(failed)},
+        {"sources_read": read, "boards": len(boards), "boards_failed": failed},
     )
 
 

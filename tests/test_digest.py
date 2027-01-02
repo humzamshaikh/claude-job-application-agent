@@ -80,7 +80,7 @@ class DigestTest(unittest.TestCase):
     def test_unranked_jobs_are_listed_and_come_back(self):
         _, jobs = self.gather()
         text = self.save(jobs[:1])
-        self.assertIn("## Not checked yet\n\n- Adatum", text)
+        self.assertIn("- Adatum: [Software Engineer](https://example.com/adatum/17)", text)
         self.assertEqual(self.companies(), ["Adatum"])
 
     def test_numbers_limits_and_pick(self):
@@ -128,6 +128,32 @@ class DigestTest(unittest.TestCase):
         summary, jobs = self.gather()
         self.assertEqual([j["company"] for j in jobs], ["Contoso"])
         self.assertEqual(summary["already_applied"], ["Adatum"])
+
+    def test_why_covers_kept_filtered_and_unseen(self):
+        with self.assertRaisesRegex(UserError, "Nothing has been gathered"):
+            digest.why(self.home, "Adatum")
+        self.rows.append(row("Litware", date_posted=NOW - 40 * 86400))
+        self.gather()
+        for company, said in (
+            ("adatum", "KEPT: Adatum"),
+            ("Fabrikam", "FILTERED OUT: Fabrikam | Senior Software Engineer | seniority"),
+            ("Litware", "none that are new"),
+            ("Stripe", "No source that was read"),
+        ):
+            with self.subTest(company=company):
+                self.assertIn(said, digest.why(self.home, company))
+
+    def test_why_names_an_unread_board(self):
+        self.change(watch=[{"company": "Wingtip", "board": "lever", "token": "wingtip"}])
+        self.gather()
+        self.assertIn("couldn't be read", digest.why(self.home, "Wingtip"))
+
+    def test_unread_note_is_not_repeated(self):
+        _, jobs = self.gather()
+        adatum = next(j for j in jobs if j["company"] == "Adatum")
+        ranked = {"jobs": [{"id": adatum["id"], "catch": "Requirements could not be read"}]}
+        text = digest.save(self.home, self.cfg, ranked, TODAY)
+        self.assertNotIn("; requirements not read", text)
 
     def test_company_screen(self):
         self.assertEqual(self.gather()[0]["to_screen"], [])  # off until something is written

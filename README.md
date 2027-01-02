@@ -7,7 +7,7 @@ A Claude Code plugin that finds new US tech jobs that fit you, then tailors your
 It has three parts:
 
 1. **Setup** asks about you once and writes your settings on your own computer.
-2. **Digest** lists new jobs that fit, numbered. It can run every weekday.
+2. **Digest** is your shortlist: new jobs that fit, numbered. It can run every weekday.
 3. **Apply** takes the numbers you pick, tailors your resume, fills in the form, and waits for your yes before it submits.
 
 Version 1 covers US tech roles for interns, new grads and people early in their careers, because the job lists it reads are tech lists.
@@ -20,14 +20,21 @@ You need:
 - **Python 3.9 or newer.** Setup checks for it and helps you install it.
 - **[Claude in Chrome](https://claude.com/chrome)**, if you want forms filled in for you. Without it, you get the tailored resume and answers to paste.
 
+Setup takes about 15 short questions, plus a check of the facts from your resume. You can stop and pick it up later.
+
 **In the Claude desktop app**
 
 1. Open [your plugins page](https://claude.ai/customize/plugins) and select **Add**, then **Add marketplace**.
 2. Paste `humzamshaikh/claude-job-application-agent`.
 3. Open **Job Shortlist** in the list and add it.
-4. In the desktop app, open the **Code** tab and start a new local session.
+4. In your home folder, make a new folder named `job-search`.
+5. In the desktop app, open the **Code** tab, not a regular chat. Start a new session on your computer and choose the `job-search` folder.
+
+If `/job-shortlist:setup` isn't found there, click **+** next to the message box, choose **Add plugins**, and look for Job Shortlist. The terminal steps below also add it to the desktop app.
 
 **In a terminal**
+
+Install [Claude Code](https://code.claude.com/docs/en/setup) first if the `claude` command isn't there.
 
 ```
 claude plugin marketplace add humzamshaikh/claude-job-application-agent
@@ -92,6 +99,17 @@ Rules 2 and 8 are backed by code. The others are instructions that Claude follow
 | Y Combinator jobs | Claude opens the page |
 | Job-alert emails | Only if you turn it on. It reads the email, never the site behind it |
 
+## Updating
+
+If you added it on the plugins page, updates arrive on their own, or select **Check for updates** there. From a terminal, run:
+
+```
+claude plugin marketplace update humzamshaikh-plugins
+claude plugin update job-shortlist@humzamshaikh-plugins
+```
+
+Then start a new session. Your folder isn't touched.
+
 ## Your folder
 
 Everything about you is in `~/job-search`. Removing the plugin doesn't touch it.
@@ -114,7 +132,7 @@ state/             what it remembers between runs
 - The fact check catches invented details, not wording that stretches the truth. You see every reworded line before you approve, so read them.
 - Some postings can't be read. The digest says which ones.
 - Some application sites need you to sign in, and some restrict automation. Follow each site's terms.
-- The weekday schedule runs only while the Claude desktop app is open and your computer is awake.
+- The weekday schedule needs the Claude desktop app, even if you installed from a terminal. It runs only while the app is open and your computer is awake.
 - Claude uses your resume, answers and the postings to do its work, so they are sent to Anthropic like anything else you share with Claude.
 - The lists move to a new address each hiring year. `jobs.py doctor` names any that stop working.
 
