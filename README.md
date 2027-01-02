@@ -2,6 +2,8 @@
 
 A Claude Code plugin that finds new US tech jobs that fit you, then tailors your resume and fills in the application for the ones you pick. Nothing is sent without your yes.
 
+**[See the website](https://humzamshaikh.github.io/claude-job-application-agent/)** for a short tour and setup steps. Looking for the older version? It's saved as [v1](https://github.com/humzamshaikh/claude-job-application-agent/tree/v1).
+
 It has three parts:
 
 1. **Setup** asks about you once and writes your settings on your own computer.
@@ -12,16 +14,29 @@ Version 1 covers US tech roles for interns, new grads and people early in their 
 
 ## Install
 
-<!-- install steps -->
+You need:
+
+- **Claude Code**, which comes with paid Claude plans. The easiest way to use it is the [Claude desktop app](https://claude.com/download).
+- **Python 3.9 or newer.** Setup checks for it and helps you install it.
+- **[Claude in Chrome](https://claude.com/chrome)**, if you want forms filled in for you. Without it, you get the tailored resume and answers to paste.
+
+**In the Claude desktop app**
+
+1. Open [your plugins page](https://claude.ai/customize/plugins) and select **Add**, then **Add marketplace**.
+2. Paste `humzamshaikh/claude-job-application-agent`.
+3. Open **Job Shortlist** in the list and add it.
+4. In the desktop app, open the **Code** tab and start a new local session.
+
+**In a terminal**
 
 ```
 claude plugin marketplace add humzamshaikh/claude-job-application-agent
 claude plugin install job-shortlist@humzamshaikh-plugins
 ```
 
-Then start Claude Code and say "set up my job search". Have your resume file ready.
+Then run `claude` to start a session.
 
-You need Claude Code, Python 3.9 or newer, and a browser Claude can use if you want forms filled in for you.
+**Either way,** have your resume file ready and say "set up my job search". If Claude doesn't seem to know what you mean, type `/job-shortlist:setup`.
 
 ## Using it
 
